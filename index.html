@@ -31,25 +31,17 @@ button{font:inherit;cursor:pointer}
 .lnk{background:none;border:0;color:var(--mu);font-size:13px;text-decoration:underline}
 .wa{display:block;text-align:center;text-decoration:none;background:linear-gradient(135deg,#1fa855,#128c3e);box-shadow:0 8px 24px #1fa85555;color:#fff}
 .wa.off{opacity:.4;pointer-events:none}
-
-.bh{margin:22px 0 0;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mu)}
-.bh b{color:var(--tx);letter-spacing:.04em;text-transform:none;font-size:14px;margin-left:6px}
-.bgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:10px}
-.bt{border:1px solid var(--line);background:#06080e;border-radius:12px;padding:8px 2px 6px;text-align:center;color:var(--mu);font-family:inherit;display:block;min-width:0;margin:0;width:auto}
-.bt small{display:block;font-size:10px;line-height:1.25}
-.bt .sw{display:flex;align-items:center;justify-content:center;height:20px;margin:5px 6px;border-radius:6px;background:var(--c);opacity:.28;color:#111;font-weight:800;font-size:13px}
-.bt.on{border-color:var(--c);background:#0d1220;color:var(--tx)}
-.bt.on .sw{opacity:1;box-shadow:0 0 12px var(--c)}
-.bt.blk{grid-column:3}
-.bt.blk .sw{border:1px solid #555}
-.bt.blk.on{border-color:#9aa4b5}
-.bt.blk.on .sw{color:#fff;box-shadow:0 0 12px #9aa4b5}
-.bt .kyu{font-size:9px;opacity:.9}
-.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
-.seg .btn{margin-top:0;padding-left:6px;padding-right:6px;font-size:13px}
-.btn.ghost.on{border-color:var(--bl);color:#fff;background:#0f1a38}
-.btn.wa.done{opacity:.45}
-.note{font-size:13px;color:var(--mu);margin-top:10px;line-height:1.5}
+.bh{letter-spacing:.25em;font-size:14px;margin:22px 0 10px}
+.bg{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
+.b{width:100%;border:1px solid var(--line);background:#070a12;border-radius:14px;padding:9px 2px 8px;text-align:center;min-height:92px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:7px;color:var(--mu);font:inherit}
+.b small{font-size:12px;line-height:1.1}
+.b .sw{width:78%;height:26px;border-radius:9px;background:var(--c);opacity:.3;display:grid;place-items:center;color:#000;font-size:14px;font-weight:800}
+.b .n{font-size:12px;line-height:1}
+.b.r{color:var(--tx);border-color:var(--c)}
+.b.r .sw{opacity:1;box-shadow:0 0 16px var(--c)}
+.b.cur{border-width:2px}
+.b.blk{grid-column:3}
+.b.blk .sw{border:1px solid #555}
 </style></head><body><div id="app"></div>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
@@ -60,63 +52,45 @@ const db=getFirestore(fb),auth=getAuth(fb);
 const ADMIN="vertexmartiaart@gmail.com";
 const YRS=["2026","2027","2028"];
 const LOC=["Kolappuram","Palamadathil China","Tirurangadi","Kakkad"];
+const BELTS=[["White","#f2f2f2",""],["Yellow","#f5d52b",""],["Orange","#f58a1f",""],["Green","#22c55e",""],["Blue","#1d3a8a",""],["Purple","#5b2a86",""],["Brown","#6b3f26","4"],["Brown","#6b3f26","3"],["Brown","#6b3f26","2"],["Brown","#6b3f26","1"],["Black","#000000",""]];
 const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const MAL=["ജനുവരി","ഫെബ്രുവരി","മാർച്ച്","ഏപ്രിൽ","മേയ്","ജൂൺ","ജൂലൈ","ഓഗസ്റ്റ്","സെപ്റ്റംബർ","ഒക്ടോബർ","നവംബർ","ഡിസംബർ"];
-const BELTS=[["White","#f2f2f2",""],["Yellow","#f4d03f",""],["Orange","#f08a24",""],["Green","#2ecc71",""],["Blue","#2f6bff",""],["Purple","#a45ee0",""],["Brown","#9a6234","4"],["Brown","#9a6234","3"],["Brown","#9a6234","2"],["Brown","#9a6234","1"],["Black","#0b0b0b",""]];
-const BNAME=["White Belt","Yellow Belt","Orange Belt","Green Belt","Blue Belt","Purple Belt","Brown Belt – 4th Kyu","Brown Belt – 3rd Kyu","Brown Belt – 2nd Kyu","Brown Belt – 1st Kyu","Black Belt"];
+const SEED=[{n:"Salman",l:"Kolappuram",ph:"",fee:200,pay:[200,200,200,200,200,200,200,200,200,200,200,0]},{n:"Safwan",l:"Kolappuram",ph:"",fee:500,pay:[500,500,500,500,500,500,500,500,500,500,500,0]}];
 const app=document.getElementById("app");
 const $=s=>document.querySelector(s),on=(i,f)=>{const x=document.getElementById(i);if(x)x.onclick=f};
 const e=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const norm=s=>s.trim().toLowerCase().replace(/\s+/g," ");
-const D10=s=>String(s||"").replace(/\D/g,"").slice(-10);
-async function idFor(n,l,d){const b=new TextEncoder().encode(norm(n)+"|"+l+"|"+d);const h=await crypto.subtle.digest("SHA-256",b);return [...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+const idOf=(n,l)=>encodeURIComponent(norm(n))+":"+encodeURIComponent(l);
 const blank=()=>Object.fromEntries(YRS.map(y=>[y,Array(12).fill(0)]));
 const fixY=y=>{y=y||{};const o={};YRS.forEach(k=>{const a=y[k];o[k]=Array.isArray(a)&&a.length===12?a.map(v=>+v||0):Array(12).fill(0)});return o};
-const fixB=b=>{const o=Array(11).fill(0);if(Array.isArray(b))b.slice(0,11).forEach((v,i)=>{o[i]=v?1:0});else o[0]=1;return o};
-const curB=b=>{let c=-1;b.forEach((v,i)=>{if(v)c=i});return c};
-const mk=(id,d,ph)=>({id,n:d.n||"",l:d.l||"",fee:+d.fee||200,ph:ph||"",p0:ph||"",y:fixY(d.y),b:fixB(d.b),legacy:!/^[0-9a-f]{64}$/.test(id)});
-const cy=String(new Date().getFullYear());
-let admin=false,view="home",msg="",qn="",ql=LOC[0],qy=YRS.includes(cy)?cy:YRS[0],amt=200,rmc=0,pn={k:"",l:[]},kids=[],R=null,remMode=0,lk=false;
-try{lk=localStorage.getItem("lk")==="1"}catch(x){}
+const mk=(id,d,ph)=>({id,n:d.n||"",l:d.l||"",fee:+d.fee||200,ph:ph||"",y:fixY(d.y),belt:Number.isInteger(d.belt)&&d.belt>=0&&d.belt<BELTS.length?d.belt:0});
+let admin=false,view="home",msg="",qn="",ql=LOC[0],qy=YRS.includes(String(new Date().getFullYear()))?String(new Date().getFullYear()):YRS[0],amt=200,rmc=0,pn={k:"",l:[]},kids=[],R=null;
+const K=()=>R;
 const opts=v=>LOC.map(x=>`<option${x===v?" selected":""}>${x}</option>`).join("");
 const yopts=()=>YRS.map(y=>`<option${y===qy?" selected":""}>${y}</option>`).join("");
-const SITE=()=>location.origin+location.pathname;
-const tail=()=>lk?"\n\n"+SITE():"";
-const waTo=(ph,text)=>{const d=D10(ph);return d.length===10?"https://wa.me/91"+d+"?text="+encodeURIComponent(text):"#"};
-const receipt=k=>{const t=new Date().toLocaleDateString("en-GB"),key=k.id+"|"+qy,L=pn.k===key?[...pn.l].sort((a,b)=>a-b):[],ML=L.length?L:[new Date().getMonth()],mt=ML.map(i=>MAL[i]).join(", ")+" "+qy,tot=L.length?L.reduce((a,i)=>a+(k.y[qy][i]||0),0):amt;return "*VERTEX MARTIAL ARTS ACADEMY*\n"+k.l+"\n\nഫീസ് റെസീറ്റ്\n\nപേര്: "+k.n+"\nതീയതി: "+t+"\nമാസം: "+mt+"\nഅടച്ച തുക: ₹"+tot+"\n\n"+k.n+" ഇന്ന് ഫീസ് അടച്ചു. നന്ദി 🙏"+tail()};
-const waLink=k=>waTo(k.ph,receipt(k));
-const remText=(k,m)=>{const n=new Date(),t=n.toLocaleDateString("en-GB"),mm=MAL[n.getMonth()]+" "+n.getFullYear(),h="*VERTEX MARTIAL ARTS ACADEMY*\n"+k.l+"\n\n";return m===1?h+"ഫീസ് ഓർമ്മപ്പെടുത്തൽ\n\nപേര്: "+k.n+"\nതീയതി: "+t+"\n\n"+k.n+"-ന്റെ "+mm+" മാസത്തെ ഫീസ് അടയ്ക്കാൻ സമയമായി. ദയവായി ഫീസ് അടയ്ക്കുക. നന്ദി 🙏"+tail():h+"ഫീസ് അടച്ചിട്ടില്ല\n\nപേര്: "+k.n+"\nതീയതി: "+t+"\n\n"+k.n+"-ന്റെ "+mm+" മാസത്തെ ഫീസ് ഇതുവരെ അടച്ചിട്ടില്ല. ദയവായി എത്രയും വേഗം ഫീസ് അടയ്ക്കുക. നന്ദി 🙏"+tail()};
-const unpaid=k=>{const n=new Date(),y=String(n.getFullYear());return !(k.y[y]&&k.y[y][n.getMonth()]>0)};
 const head=()=>`<div class="hero"></div><div class="logo"></div><h1>VERTEX MARTIAL ARTS ACADEMY</h1><div class="sub">Fee status</div><div class="wrap">`;
-const list=()=>kids.length?`<div class="card" style="margin-top:16px"><label style="margin-top:0">All children (${kids.length})</label>${kids.map(k=>`<button class="btn ghost" data-k="${e(k.id)}">${e(k.n)} · ${e(k.l)}${k.legacy?" ⚠":""}</button>`).join("")}</div>`:`<div class="card" style="margin-top:16px"><label style="margin-top:0">No children added yet</label><div class="note">Use “Add a child” above.</div></div>`;
-const addForm=()=>`<div class="card" style="margin-top:16px"><label style="margin-top:0">Add a child</label><input id="an" placeholder="Name"><label>Location</label><select id="al2">${opts(LOC[0])}</select><label>Password (parent’s WhatsApp number)</label><input id="aph" type="tel" inputmode="tel" autocomplete="off" placeholder="e.g. 9876543210"><label>Monthly fee (₹)</label><input id="afee" type="number" inputmode="numeric" value="200"><button class="btn" id="add">Add child</button></div>`;
-const remCard=()=>{const ks=kids.filter(k=>D10(k.ph).length===10);const L=remMode===2?ks.filter(unpaid):ks;const no=kids.length-ks.length;
-return `<div class="card" style="margin-top:16px"><label style="margin-top:0">Fee reminders (WhatsApp)</label><div class="seg"><button class="btn ghost${remMode===1?" on":""}" data-r="1">1st: fee due</button><button class="btn ghost${remMode===2?" on":""}" data-r="2">30th: not paid</button></div>`+(remMode?`<button class="btn ghost${lk?" on":""}" id="lkb">${lk?"☑":"☐"} Add website link to message</button><div class="note">${L.length} message${L.length===1?"":"s"} to send${no?" · "+no+" without a number":""}. Tap a name, then press Send in WhatsApp.</div><div id="rl">${L.map(k=>`<a class="btn wa" target="_blank" rel="noopener" href="${waTo(k.ph,remText(k,remMode))}">${e(k.n)} · ${e(k.l)}</a>`).join("")}</div>`:`<div class="note">Choose which message to send.</div>`)+`</div>`};
-const home=()=>`<div class="card"><label style="margin-top:0">Username</label><input id="n" autocomplete="off" autocapitalize="none" placeholder="Child’s name" value="${e(qn)}">${admin?"":`<label>Password</label><input id="pw" type="password" inputmode="numeric" autocomplete="off" placeholder="Parent’s WhatsApp number">`}<label>Location</label><select id="l">${opts(ql)}</select><button class="btn" id="go">Search</button><div class="err">${e(msg)}</div></div>`+(admin?addForm()+remCard()+list():"")+`<div class="mast"></div><div class="adm"><button class="lnk" id="ad">${admin?"Log out":"Admin"}</button></div>`;
+const list=()=>kids.length?`<div class="card" style="margin-top:16px"><label style="margin-top:0">All children (${kids.length})</label>${kids.map(k=>`<button class="btn ghost" data-k="${e(k.id)}">${e(k.n)} · ${e(k.l)}</button>`).join("")}</div>`:`<div class="card" style="margin-top:16px"><label style="margin-top:0">No children added yet</label><button class="btn" id="seed">Import Salman and Safwan</button></div>`;
+const home=()=>`<div class="card"><label style="margin-top:0">Child’s name</label><input id="n" autocomplete="off" placeholder="Enter name" value="${e(qn)}"><label>Location</label><select id="l">${opts(ql)}</select><button class="btn" id="go">Search</button><div class="err">${e(msg)}</div></div>`+(admin?`<div class="card" style="margin-top:16px"><label style="margin-top:0">Add a child</label><input id="an" placeholder="Name"><label>Year</label><select id="ay2">${yopts()}</select><label>Location</label><select id="al2">${opts(LOC[0])}</select><label>Monthly fee (₹)</label><input id="afee" type="number" inputmode="numeric" value="200"><label>Parent’s WhatsApp number</label><input id="aph" type="tel" inputmode="tel" autocomplete="off" placeholder="e.g. 9876543210"><button class="btn" id="add">Add child</button></div>`+list():"")+`<div class="mast"></div><div class="adm"><button class="lnk" id="ad">${admin?"Log out":"Admin"}</button></div>`;
 const loginV=()=>`<div class="card"><label style="margin-top:0">Email</label><input id="u" type="email" autocomplete="username" autocapitalize="none"><label>Password</label><input id="p" type="password" autocomplete="current-password"><button class="btn" id="lg">Log in</button><div class="err">${e(msg)}</div><button class="btn ghost" id="bk">Back</button></div>`;
-const beltsHtml=(k,T)=>`<div class="bgrid">${BELTS.map((x,i)=>`<${T} class="bt${k.b[i]?" on":""}${i===10?" blk":""}" style="--c:${x[1]}" data-b="${i}"><small>${x[0]}</small><span class="sw">${k.b[i]?"✓":""}</span><small class="kyu">${x[2]||"&nbsp;"}</small></${T}>`).join("")}</div>`;
-const rec=k=>{const M=k.y[qy],n=M.filter(Boolean).length,t=M.reduce((a,b)=>a+b,0),T=admin?"button":"div",c=curB(k.b);
-return `<div class="card"><div class="who"><div><b>${e(k.n)}</b><span>${e(k.l)}, ${qy}${admin&&k.ph?" · "+e(k.ph):""}</span></div><div class="sum"><b>${n} of 12</b><br>months paid, ₹${t}</div></div><div class="yrs">${YRS.map(y=>`<button class="yb${y===qy?" on":""}" data-y="${y}">${y}</button>`).join("")}</div><div class="grid">${M.map((v,i)=>`<${T} class="m${v?" p":""}" data-i="${i}"><small>${MON[i]}</small>${v?`<span class="dot">✓</span><em>₹${v}</em>`:"<em>–</em>"}</${T}>`).join("")}</div><div class="bh">Belt<b>${c>=0?BNAME[c]:"–"}</b></div>${beltsHtml(k,T)}`+(admin?`<label>Year (select the year to mark fees)</label><select id="ay">${yopts()}</select><label>Amount when marking a month (₹)</label><input id="amt" type="number" inputmode="numeric" value="${amt}"><div class="err">${msg?e(msg):"Tap a month or a belt to update it."}</div><label>Password (parent’s WhatsApp number)</label><input id="ph" type="tel" inputmode="tel" autocomplete="off" placeholder="e.g. 9876543210" value="${e(k.ph||"")}">${k.legacy?`<div class="err">Add the parent’s 10-digit number to activate this child for parent login.</div>`:""}<button class="btn ghost${lk?" on":""}" id="lkb">${lk?"☑":"☐"} Add website link to message</button><a class="btn wa${waLink(k)==="#"?" off":""}" id="wa" href="${waLink(k)}" target="_blank" rel="noopener">Send receipt on WhatsApp</a><button class="btn ghost" id="rm">${rmc?"Tap again to delete this child":"Delete this child"}</button>`:"")+`<button class="btn ghost" id="bk">Back</button></div>`};
+const waLink=k=>{const d=(k.ph||"").replace(/\D/g,"");if(d.length<10)return"#";const num=d.length===10?"91"+d:d;const t=new Date().toLocaleDateString("en-GB"),key=k.id+"|"+qy,L=pn.k===key?[...pn.l].sort((a,b)=>a-b):[],ML=L.length?L:[new Date().getMonth()],mt=ML.map(i=>MAL[i]).join(", ")+" "+qy,tot=L.length?L.reduce((a,i)=>a+(k.y[qy][i]||0),0):amt;const m="*VERTEX MARTIAL ARTS ACADEMY*\n"+k.l+"\n\nഫീസ് റെസീറ്റ്\n\nപേര്: "+k.n+"\nതീയതി: "+t+"\nമാസം: "+mt+"\nഅടച്ച തുക: ₹"+tot+"\n\n"+k.n+" ഇന്ന് ഫീസ് അടച്ചു. നന്ദി 🙏";return"https://wa.me/"+num+"?text="+encodeURIComponent(m)};
+const beltV=k=>{const T=admin?"button":"div";return `<label class="bh">BELT</label><div class="bg">${BELTS.map((b,i)=>`<${T} class="b${i<=k.belt?" r":""}${i===k.belt?" cur":""}${i===10?" blk":""}" style="--c:${b[1]}" data-b="${i}"><small>${b[0]}</small><span class="sw">${i<=k.belt?"✓":""}</span>${b[2]?`<span class="n">${b[2]}</span>`:""}</${T}>`).join("")}</div>`};
+const rec=k=>{const M=k.y[qy],n=M.filter(Boolean).length,t=M.reduce((a,b)=>a+b,0),T=admin?"button":"div";
+return `<div class="card"><div class="who"><div><b>${e(k.n)}</b><span>${e(k.l)}, ${qy}${admin&&k.ph?" · "+e(k.ph):""}</span></div><div class="sum"><b>${n} of 12</b><br>months paid, ₹${t}</div></div><div class="yrs">${YRS.map(y=>`<button class="yb${y===qy?" on":""}" data-y="${y}">${y}</button>`).join("")}</div><div class="grid">${M.map((v,i)=>`<${T} class="m${v?" p":""}" data-i="${i}"><small>${MON[i]}</small>${v?`<span class="dot">✓</span><em>₹${v}</em>`:"<em>–</em>"}</${T}>`).join("")}</div>`+beltV(k)+(admin?`<label>Year (select the year to mark fees)</label><select id="ay">${yopts()}</select><label>Amount when marking a month (₹)</label><input id="amt" type="number" inputmode="numeric" value="${amt}"><div class="err">${msg?e(msg):"Tap a month to mark it paid or unpaid."}</div><label>Parent’s WhatsApp number</label><input id="ph" type="tel" inputmode="tel" autocomplete="off" placeholder="e.g. 9876543210" value="${e(k.ph||"")}"><a class="btn wa${waLink(k)==="#"?" off":""}" id="wa" href="${waLink(k)}" target="_blank" rel="noopener">Send receipt on WhatsApp</a><button class="btn ghost" id="rm">${rmc?"Tap again to delete this child":"Delete this child"}</button>`:"")+`<button class="btn ghost" id="bk">Back</button></div>`};
 function draw(){app.innerHTML=head()+(view==="login"?loginV():view==="rec"&&R?rec(R):home())+"</div>";bind()}
 function bind(){
  on("go",go);const n=$("#n");if(n)n.onkeydown=ev=>ev.key==="Enter"&&go();
- const pw=$("#pw");if(pw)pw.onkeydown=ev=>ev.key==="Enter"&&go();
- on("ad",()=>{if(admin){signOut(auth);admin=false;kids=[];R=null;view="home";remMode=0}else view="login";msg="";draw()});
+ on("ad",()=>{if(admin){signOut(auth);admin=false;kids=[];R=null;view="home"}else view="login";msg="";draw()});
  on("bk",()=>{view="home";rmc=0;msg="";pn={k:"",l:[]};draw()});
- on("lg",login);on("add",add);on("rm",rm);
- const lp=$("#p");if(lp)lp.onkeydown=ev=>ev.key==="Enter"&&login();
- on("lkb",()=>{lk=!lk;try{localStorage.setItem("lk",lk?"1":"0")}catch(x){}draw()});
+ on("lg",login);on("add",add);on("rm",rm);on("seed",seed);
+ const pw=$("#p");if(pw)pw.onkeydown=ev=>ev.key==="Enter"&&login();
  const ay=$("#ay");if(ay)ay.onchange=()=>{qy=ay.value;draw()};
  const am=$("#amt");if(am)am.oninput=()=>{amt=+am.value||200;const a=$("#wa");if(a){const h=waLink(R);a.setAttribute("href",h);a.classList.toggle("off",h==="#")}};
  const ph=$("#ph");if(ph){ph.oninput=()=>{R.ph=ph.value.trim();const a=$("#wa"),h=waLink(R);a.setAttribute("href",h);a.classList.toggle("off",h==="#")};ph.onchange=savePh}
- const rl=$("#rl");if(rl)rl.querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>a.classList.add("done")));
  app.querySelectorAll("button[data-i]").forEach(b=>b.onclick=()=>mark(+b.dataset.i));
- app.querySelectorAll("button[data-b]").forEach(b=>b.onclick=()=>belt(+b.dataset.b));
+ app.querySelectorAll("button[data-b]").forEach(b=>b.onclick=()=>setBelt(+b.dataset.b));
  app.querySelectorAll("button[data-y]").forEach(b=>b.onclick=()=>{qy=b.dataset.y;draw()});
- app.querySelectorAll("button[data-r]").forEach(b=>b.onclick=()=>{remMode=+b.dataset.r;draw()});
- app.querySelectorAll("button[data-k]").forEach(b=>b.onclick=()=>{const k=kids.find(x=>x.id===b.dataset.k);if(k)open(k)});
+ app.querySelectorAll("button[data-k]").forEach(b=>b.onclick=()=>{const k=kids.find(x=>x.id===b.dataset.k);if(k){R=k;amt=k.fee||200;pn={k:"",l:[]};msg="";view="rec";draw()}});
 }
-function open(k){R=k;k.p0=k.ph;amt=k.fee||200;pn={k:"",l:[]};msg="";rmc=0;view="rec";draw()}
 async function loadAll(){
  try{const [a,b]=await Promise.all([getDocs(collection(db,"kids")),getDocs(collection(db,"contacts"))]);
   const ph={};b.forEach(d=>{ph[d.id]=d.data().ph||""});
@@ -125,15 +99,15 @@ async function loadAll(){
  catch(x){msg="Could not load the children list. Check your internet."}
 }
 async function go(){qn=$("#n").value;ql=$("#l").value;msg="";
- if(!qn.trim()){msg="Please enter the username.";return draw()}
+ if(!qn.trim()){msg="Please enter the child’s name.";return draw()}
  let k=null;
  try{
   if(admin)k=kids.find(x=>norm(x.n)===norm(qn)&&x.l===ql)||null;
-  else{const pw=D10($("#pw").value);if(pw.length!==10){msg="Please enter the 10-digit password.";return draw()}
-   msg="Searching…";draw();const sn=await getDoc(doc(db,"kids",await idFor(qn,ql,pw)));k=sn.exists()?mk(sn.id,sn.data(),""):null}
+  else{msg="Searching…";draw();const sn=await getDoc(doc(db,"kids",idOf(qn,ql)));k=sn.exists()?mk(sn.id,sn.data(),""):null}
  }catch(x){msg="Could not connect. Please check your internet and try again.";return draw()}
- if(!k){msg="No record found. Please check the username, password and location.";return draw()}
- open(k)}
+ if(!k)msg="No record found. Please check the name and location.";
+ else{msg="";R=k;amt=k.fee||200;pn={k:"",l:[]};view="rec"}
+ draw()}
 async function login(){const u=$("#u").value.trim(),p=$("#p").value;
  if(!u||!p){msg="Enter email and password.";return draw()}
  msg="Logging in…";draw();
@@ -146,31 +120,27 @@ async function mark(i){const k=R,M=k.y[qy];amt=+$("#amt").value||200;const key=k
  const old=M[i];if(old){M[i]=0;pn.l=pn.l.filter(x=>x!==i)}else{M[i]=amt;pn.l.push(i)}k.fee=amt;msg="";draw();
  try{await updateDoc(doc(db,"kids",k.id),{["y."+qy]:M,fee:amt})}
  catch(x){M[i]=old;pn={k:"",l:[]};msg="Not saved. Check your internet and tap again.";draw()}}
-async function belt(i){const k=R,old=k.b[i];k.b[i]=old?0:1;msg="";draw();
- try{await updateDoc(doc(db,"kids",k.id),{b:k.b})}
- catch(x){k.b[i]=old;msg="Belt not saved. Check your internet and tap again.";draw()}}
-async function savePh(){const k=R,d=D10(k.ph);
- if(d.length!==10){msg="Enter the 10-digit WhatsApp number.";k.ph=k.p0;return draw()}
- try{const nid=await idFor(k.n,k.l,d);
-  if(nid===k.id){await setDoc(doc(db,"contacts",k.id),{ph:d},{merge:true});k.ph=d;k.p0=d;return}
-  if(kids.some(x=>x!==k&&x.id===nid)){msg="Another child already has this name, location and number.";k.ph=k.p0;return draw()}
-  await setDoc(doc(db,"kids",nid),{n:k.n,l:k.l,fee:k.fee,y:k.y,b:k.b});
-  await setDoc(doc(db,"contacts",nid),{ph:d});
-  const old=k.id;await deleteDoc(doc(db,"kids",old));try{await deleteDoc(doc(db,"contacts",old))}catch(x){}
-  k.id=nid;k.ph=d;k.p0=d;k.legacy=false;pn={k:"",l:[]}}
- catch(x){msg="Number not saved. Check your internet and try again.";k.ph=k.p0;draw()}}
-async function add(){const n=$("#an").value.trim(),l=$("#al2").value,d=D10($("#aph").value),fee=+$("#afee").value||200;
+async function setBelt(i){const k=R,old=k.belt;if(old===i)return;k.belt=i;msg="";draw();
+  try{await updateDoc(doc(db,"kids",k.id),{belt:i})}
+  catch(x){k.belt=old;msg="Belt not saved. Check your internet and tap again.";draw()}}
+async function savePh(){try{await setDoc(doc(db,"contacts",R.id),{ph:R.ph},{merge:true})}catch(x){msg="Number not saved. Check your internet.";draw()}}
+async function add(){const n=$("#an").value.trim(),l=$("#al2").value,y=$("#ay2").value,fee=+$("#afee").value||200,ph=($("#aph").value||"").trim();
  if(!n){msg="Enter the child’s name.";return draw()}
- if(d.length!==10){msg="Enter the parent’s 10-digit WhatsApp number (it is the password).";return draw()}
- if(kids.some(x=>norm(x.n)===norm(n)&&x.l===l)){msg="This child is already added.";return draw()}
- try{const id=await idFor(n,l,d),k=mk(id,{n,l,fee,y:blank(),b:fixB()},d);
-  await setDoc(doc(db,"kids",id),{n,l,fee,y:k.y,b:k.b});await setDoc(doc(db,"contacts",id),{ph:d});
-  kids.push(k);kids.sort((a,b)=>a.n.localeCompare(b.n));msg="";return open(k)}
+ const id=idOf(n,l);
+ if(kids.some(x=>x.id===id)){msg="This child is already added.";return draw()}
+ try{const k={id,n,l,fee,ph,y:blank(),belt:0};
+  await setDoc(doc(db,"kids",id),{n,l,fee,y:k.y,belt:0});await setDoc(doc(db,"contacts",id),{ph});
+  kids.push(k);kids.sort((a,b)=>a.n.localeCompare(b.n));R=k;qy=y;amt=fee;pn={k:"",l:[]};view="rec";msg=""}
  catch(x){msg="Could not add. Check your internet and try again."}
  draw()}
 async function rm(){if(!rmc){rmc=1;return draw()}
- try{await deleteDoc(doc(db,"kids",R.id));try{await deleteDoc(doc(db,"contacts",R.id))}catch(x){}kids=kids.filter(x=>x.id!==R.id);R=null;view="home";rmc=0;msg=""}
+ try{await deleteDoc(doc(db,"kids",R.id));await deleteDoc(doc(db,"contacts",R.id));kids=kids.filter(x=>x.id!==R.id);R=null;view="home";rmc=0;msg=""}
  catch(x){rmc=0;msg="Could not delete. Check your internet."}
+ draw()}
+async function seed(){msg="Importing…";draw();
+ try{for(const s of SEED){const id=idOf(s.n,s.l),y=blank();y["2026"]=s.pay;await setDoc(doc(db,"kids",id),{n:s.n,l:s.l,fee:s.fee,y,belt:0});await setDoc(doc(db,"contacts",id),{ph:s.ph})}
+  await loadAll();msg="Imported."}
+ catch(x){msg="Import failed. Check the database rules and try again."}
  draw()}
 onAuthStateChanged(auth,async u=>{
  const ok=!!u&&!!u.email&&u.email.toLowerCase()===ADMIN;
