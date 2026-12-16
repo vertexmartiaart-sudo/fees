@@ -121,7 +121,7 @@ function bind(){
  on("sv",save);
  on("bpb",()=>{if(pinv($("#bpw").value)==="123"){beltOK=true;bmsg=""}else bmsg="Wrong password";draw()});
  const bp=$("#bpw");if(bp)bp.onkeydown=ev=>{if(ev.key==="Enter")$("#bpb").click()};
- on("rpb",()=>{if(["456","567"].includes(pinv($("#rpw").value))){remOK=true;rmsg=""}else rmsg="Wrong password";draw()});
+ on("rpb",()=>{if(pinv($("#rpw").value)==="456"){remOK=true;rmsg=""}else rmsg="Wrong password";draw()});
  const rp=$("#rpw");if(rp)rp.onkeydown=ev=>{if(ev.key==="Enter")$("#rpb").click()};
  on("nx",()=>{const k=remList().find(k=>!desel[k.id]&&!sent[k.id+"|"+remMode]&&D10(k.ph).length===10);if(!k)return;sent[k.id+"|"+remMode]=1;window.open(waTo(k.ph,remText(k,remMode)),"_blank","noopener");draw()});
  app.querySelectorAll("input[data-c]").forEach(c=>c.onchange=()=>{desel[c.dataset.c]=!c.checked;draw()});
