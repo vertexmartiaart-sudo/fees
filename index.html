@@ -76,14 +76,15 @@ const e=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const pinv=v=>String(v||"").normalize("NFKC").replace(/[\u0D66-\u0D6F]/g,c=>c.charCodeAt(0)-0x0D66).replace(/\s+/g,"").toUpperCase();
 const norm=s=>s.trim().toLowerCase().replace(/\s+/g," ");
 const D10=s=>String(s||"").replace(/\D/g,"").slice(-10);
-async function idFor(n,l){const b=new TextEncoder().encode(norm(n)+"|"+l);const h=await crypto.subtle.digest("SHA-256",b);return [...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+async function hash(t){const b=new TextEncoder().encode(t);const h=await crypto.subtle.digest("SHA-256",b);return [...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+const idFor=(n,l,pw)=>{const p=pinv(pw);return hash(norm(n)+"|"+l+(p?"|"+p:""))};
 const blank=()=>Object.fromEntries(YRS.map(y=>[y,Array(12).fill(0)]));
 const fixY=y=>{y=y||{};const o={};YRS.forEach(k=>{const a=y[k];o[k]=Array.isArray(a)&&a.length===12?a.map(v=>+v||0):Array(12).fill(0)});return o};
 const fixB=b=>{const o=Array(11).fill(0);if(Array.isArray(b))b.slice(0,11).forEach((v,i)=>{o[i]=v?1:0});else o[0]=1;return o};
 const curB=b=>{let c=-1;b.forEach((v,i)=>{if(v)c=i});return c};
-const mk=(id,d,ph)=>({id,n:d.n||"",l:d.l||"",fee:+d.fee||200,ph:ph||"",p0:ph||"",y:fixY(d.y),b:fixB(d.b),nid:id,s:""});
+const mk=(id,d,ph,pw)=>({id,n:d.n||"",l:d.l||"",fee:+d.fee||200,ph:ph||"",p0:ph||"",pw:pw||"",w0:pw||"",y:fixY(d.y),b:fixB(d.b),nid:id,s:""});
 const cy=String(new Date().getFullYear());
-let admin=false,view="home",msg="",qn="",ql=LOC[0],qy=YRS.includes(cy)?cy:YRS[0],amt=200,rmc=0,pn={k:"",l:[]},kids=[],R=null,remMode=0,lk=false,beltOK=false,remOK=false,bmsg="",rmsg="",bkAsk=false,desel={},sent={};
+let admin=false,view="home",msg="",qn="",qp="",ql=LOC[0],qy=YRS.includes(cy)?cy:YRS[0],amt=200,rmc=0,pn={k:"",l:[]},kids=[],R=null,remMode=0,lk=false,beltOK=false,remOK=false,bmsg="",rmsg="",bkAsk=false,desel={},sent={};
 try{lk=localStorage.getItem("lk")==="1"}catch(x){}
 const opts=v=>LOC.map(x=>`<option${x===v?" selected":""}>${x}</option>`).join("");
 const yopts=()=>YRS.map(y=>`<option${y===qy?" selected":""}>${y}</option>`).join("");
@@ -95,31 +96,32 @@ const waLink=k=>waTo(k.ph,receipt(k));
 const remText=(k,m)=>{const n=new Date(),t=n.toLocaleDateString("en-GB"),mm=MAL[n.getMonth()]+" "+n.getFullYear(),h="*VERTEX MARTIAL ARTS ACADEMY*\n"+k.l+"\n\n";return m===1?h+"ഫീസ് ഓർമ്മപ്പെടുത്തൽ\n\nപേര്: "+k.n+"\nതീയതി: "+t+"\n\n"+k.n+"-ന്റെ "+mm+" മാസത്തെ ഫീസ് അടയ്ക്കാൻ സമയമായി. ദയവായി ഫീസ് അടയ്ക്കുക. നന്ദി 🙏"+tail():h+"ഫീസ് അടച്ചിട്ടില്ല\n\nപേര്: "+k.n+"\nതീയതി: "+t+"\n\n"+k.n+"-ന്റെ "+mm+" മാസത്തെ ഫീസ് ഇതുവരെ അടച്ചിട്ടില്ല. ദയവായി എത്രയും വേഗം ഫീസ് അടയ്ക്കുക. നന്ദി 🙏"+tail()};
 const unpaid=k=>{const n=new Date(),y=String(n.getFullYear());return !(k.y[y]&&k.y[y][n.getMonth()]>0)};
 const head=()=>`<div class="hero"></div><div class="logo"></div><h1>VERTEX MARTIAL ARTS ACADEMY</h1><div class="sub">Fee status</div><div class="wrap">`;
-const list=()=>kids.length?`<div class="card" style="margin-top:16px"><label style="margin-top:0">All children (${kids.length})</label>${kids.map(k=>`<button class="btn ghost" data-k="${e(k.id)}">${e(k.n)} · ${e(k.l)}${k.dup||!D10(k.ph)?" ⚠":""}</button>`).join("")}</div>`:`<div class="card" style="margin-top:16px"><label style="margin-top:0">No children added yet</label><div class="note">Use “Add a child” above.</div></div>`;
-const addForm=()=>`<div class="card" style="margin-top:16px"><label style="margin-top:0">Add a child</label><input id="an" placeholder="Name"><label>Location</label><select id="al2">${opts(LOC[0])}</select><label>Parent’s WhatsApp number</label><input id="aph" type="tel" inputmode="tel" autocomplete="off" placeholder="e.g. 9876543210"><label>Monthly fee (₹)</label><input id="afee" type="number" inputmode="numeric" value="200"><button class="btn" id="add">Add child</button></div>`;
+const list=()=>kids.length?`<div class="card" style="margin-top:16px"><label style="margin-top:0">All children (${kids.length})</label>${kids.map(k=>`<button class="btn ghost" data-k="${e(k.id)}">${e(k.n)} · ${e(k.l)}${k.dup||!D10(k.ph)||!k.pw?" ⚠":""}</button>`).join("")}</div>`:`<div class="card" style="margin-top:16px"><label style="margin-top:0">No children added yet</label><div class="note">Use “Add a child” above.</div></div>`;
+const addForm=()=>`<div class="card" style="margin-top:16px"><label style="margin-top:0">Add a child</label><input id="an" placeholder="Name"><label>Location</label><select id="al2">${opts(LOC[0])}</select><label>Password</label><input id="apw" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Password for the parents"><label>Parent’s WhatsApp number</label><input id="aph" type="tel" inputmode="tel" autocomplete="off" placeholder="e.g. 9876543210"><label>Monthly fee (₹)</label><input id="afee" type="number" inputmode="numeric" value="200"><button class="btn" id="add">Add child</button></div>`;
 const remList=()=>kids.filter(unpaid);
 const remCard=()=>{
-if(!remOK)return `<div class="card" style="margin-top:16px"><label style="margin-top:0">ഓർമ്മപ്പെടുത്തൽ</label><div class="pwrow"><input id="rpw" class="pin" type="text" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" name="rp-x" placeholder="Password"><button class="btn" id="rpb">Open</button></div><div class="err">${e(rmsg)}</div></div>`;
+if(!remOK)return `<div class="card" style="margin-top:16px"><label style="margin-top:0">ഓർമ്മപ്പെടുത്തൽ</label><div class="pwrow"><input id="rpw" class="pin" type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" name="rp-x" placeholder="Password"><button class="btn" id="rpb">Open</button></div><div class="err">${e(rmsg)}</div></div>`;
 const L=remList(),paid=kids.length-L.length,left=L.filter(k=>!desel[k.id]&&!sent[k.id+"|"+remMode]&&D10(k.ph).length===10).length;
 return `<div class="card" style="margin-top:16px"><label style="margin-top:0">ഓർമ്മപ്പെടുത്തൽ</label><div class="seg"><button class="btn ghost${remMode===1?" on":""}" data-r="1">1st: fee due</button><button class="btn ghost${remMode===2?" on":""}" data-r="2">Last day: not paid</button></div>`+(remMode?`<button class="btn ghost${lk?" on":""}" id="lkb">${lk?"☑":"☐"} Add website link to message</button><div class="note">${kids.length} children · ${paid} paid this month · ${L.length} not paid. Tick the ones to message.</div>${L.map(k=>`<div class="ck"><input type="checkbox" data-c="${e(k.id)}"${desel[k.id]?"":" checked"}><span>${e(k.n)} · ${e(k.l)}</span><a class="btn wa${D10(k.ph).length===10?"":" off"}${sent[k.id+"|"+remMode]?" done":""}" data-s="${e(k.id)}|${remMode}" target="_blank" rel="noopener" href="${waTo(k.ph,remText(k,remMode))}">Send</a></div>`).join("")}<button class="btn wa${left?"":" off"}" id="nx">Send to next selected (${left} left)</button>`:`<div class="note">Choose which message to send.</div>`)+`</div>`};
 const dirty=()=>!!R&&R.s!==""&&JSON.stringify([R.y,R.b,R.fee])!==R.s;
-const home=()=>`<div class="card"><label style="margin-top:0">Child’s name</label><input id="n" autocomplete="off" autocapitalize="none" placeholder="Child’s name" value="${e(qn)}"><label>Location</label><select id="l">${opts(ql)}</select><button class="btn" id="go">Search</button><div class="err">${e(msg)}</div></div>`+(admin?addForm()+list()+remCard():"")+`<div class="mast"></div><div class="adm"><button class="lnk" id="ad">${admin?"Log out":"Admin"}</button></div>`;
+const home=()=>`<div class="card"><label style="margin-top:0">Child’s name</label><input id="n" autocomplete="off" autocapitalize="none" placeholder="Child’s name" value="${e(qn)}">${admin?"":`<label>Password</label><input id="pw" class="pin" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" name="pw-x" placeholder="Password" value="${e(qp)}">`}<label>Location</label><select id="l">${opts(ql)}</select><button class="btn" id="go">Search</button><div class="err">${e(msg)}</div></div>`+(admin?addForm()+list()+remCard():"")+`<div class="mast"></div><div class="adm"><button class="lnk" id="ad">${admin?"Log out":"Admin"}</button></div>`;
 const loginV=()=>`<div class="card"><label style="margin-top:0">Email</label><input id="u" type="email" autocomplete="username" autocapitalize="none"><label>Password</label><input id="p" type="password" autocomplete="current-password"><button class="btn" id="lg">Log in</button><div class="err">${e(msg)}</div><button class="btn ghost" id="bk">Back</button></div>`;
 const beltsHtml=(k,T)=>`<div class="bgrid">${BELTS.map((x,i)=>`<${T} class="bt${k.b[i]?" on":""}${i===10?" blk":""}" style="--c:${x[1]};--t:${i<4?"#111":"#fff"}" data-b="${i}"><small>${x[0]}</small><span class="sw">${k.b[i]?"✓":""}</span><small class="kyu">${x[2]||"&nbsp;"}</small></${T}>`).join("")}</div>`;
 const rec=k=>{const M=k.y[qy],n=M.filter(Boolean).length,t=M.reduce((a,b)=>a+b,0),T=admin?"button":"div",c=curB(k.b);
-return `<div class="card"><div class="who"><div><b>${e(k.n)}</b><span>${e(k.l)}, ${qy}${admin&&k.ph?" · "+e(k.ph):""}</span></div><div class="sum"><b>${n} of 12</b><br>months paid, ₹${t}</div></div><div class="yrs">${YRS.map(y=>`<button class="yb${y===qy?" on":""}" data-y="${y}">${y}</button>`).join("")}</div><div class="grid">${M.map((v,i)=>`<${T} class="m${v?" p":""}" data-i="${i}"><small>${MON[i]}</small>${v?`<span class="dot">✓</span><em>₹${v}</em>`:"<em>–</em>"}</${T}>`).join("")}</div><div class="bh">Belt<b>${c>=0?BNAME[c]:"–"}</b></div>${admin&&!beltOK?`<div class="pwrow"><input id="bpw" class="pin" type="text" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" name="bp-x" placeholder="Belt password"><button class="btn" id="bpb">Unlock</button></div><div class="err">${e(bmsg)}</div>`:""}${beltsHtml(k,admin&&beltOK?"button":"div")}`+(admin?`<label>Year (select the year to mark fees)</label><select id="ay">${yopts()}</select><label>Amount when marking a month (₹)</label><input id="amt" type="number" inputmode="numeric" value="${amt}"><div class="err${msg.startsWith("Saved")?" ok":""}">${msg?e(msg):dirty()?"Unsaved changes – press Save.":"Tap a month or a belt, then press Save."}</div><label>Parent’s WhatsApp number</label><input id="ph" type="tel" inputmode="tel" autocomplete="off" placeholder="e.g. 9876543210" value="${e(k.ph||"")}">${k.dup?`<div class="err">Another child has the same name and location. Parents cannot search this one until the name is made different.</div>`:""}${D10(k.ph).length!==10?`<div class="err">Add the parent’s 10-digit WhatsApp number to send messages.</div>`:""}<button class="btn ghost${lk?" on":""}" id="lkb">${lk?"☑":"☐"} Add website link to message</button><button class="btn${dirty()?"":" ghost"}" id="sv">${dirty()?"Save changes":"Save"}</button><a class="btn wa${waLink(k)==="#"?" off":""}" id="wa" href="${waLink(k)}" target="_blank" rel="noopener">Send receipt on WhatsApp</a><button class="btn ghost" id="rm">${rmc?"Tap again to delete this child":"Delete this child"}</button>`:"")+`<button class="btn ghost" id="bk">${bkAsk?"Unsaved changes – tap again to leave without saving":"Back"}</button></div>`};
+return `<div class="card"><div class="who"><div><b>${e(k.n)}</b><span>${e(k.l)}, ${qy}${admin&&k.ph?" · "+e(k.ph):""}</span></div><div class="sum"><b>${n} of 12</b><br>months paid, ₹${t}</div></div><div class="yrs">${YRS.map(y=>`<button class="yb${y===qy?" on":""}" data-y="${y}">${y}</button>`).join("")}</div><div class="grid">${M.map((v,i)=>`<${T} class="m${v?" p":""}" data-i="${i}"><small>${MON[i]}</small>${v?`<span class="dot">✓</span><em>₹${v}</em>`:"<em>–</em>"}</${T}>`).join("")}</div><div class="bh">Belt<b>${c>=0?BNAME[c]:"–"}</b></div>${admin&&!beltOK?`<div class="pwrow"><input id="bpw" class="pin" type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" name="bp-x" placeholder="Belt password"><button class="btn" id="bpb">Unlock</button></div><div class="err">${e(bmsg)}</div>`:""}${beltsHtml(k,admin&&beltOK?"button":"div")}`+(admin?`<label>Year (select the year to mark fees)</label><select id="ay">${yopts()}</select><label>Amount when marking a month (₹)</label><input id="amt" type="number" inputmode="numeric" value="${amt}"><div class="err${msg.startsWith("Saved")?" ok":""}">${msg?e(msg):dirty()?"Unsaved changes – press Save.":"Tap a month or a belt, then press Save."}</div><label>Password</label><input id="pwd" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Password for the parents" value="${e(k.pw||"")}">${!k.pw?`<div class="err">Set a password so parents can open this record.</div>`:""}<label>Parent’s WhatsApp number</label><input id="ph" type="tel" inputmode="tel" autocomplete="off" placeholder="e.g. 9876543210" value="${e(k.ph||"")}">${k.dup?`<div class="err">Another child has the same name and location. Parents cannot search this one until the name is made different.</div>`:""}${D10(k.ph).length!==10?`<div class="err">Add the parent’s 10-digit WhatsApp number to send messages.</div>`:""}<button class="btn ghost${lk?" on":""}" id="lkb">${lk?"☑":"☐"} Add website link to message</button><button class="btn${dirty()?"":" ghost"}" id="sv">${dirty()?"Save changes":"Save"}</button><a class="btn wa${waLink(k)==="#"?" off":""}" id="wa" href="${waLink(k)}" target="_blank" rel="noopener">Send receipt on WhatsApp</a><button class="btn ghost" id="rm">${rmc?"Tap again to delete this child":"Delete this child"}</button>`:"")+`<button class="btn ghost" id="bk">${bkAsk?"Unsaved changes – tap again to leave without saving":"Back"}</button></div>`};
 function draw(){app.innerHTML=head()+(view==="login"?loginV():view==="rec"&&R?rec(R):home())+"</div>";bind()}
 function bind(){
  on("go",go);const n=$("#n");if(n)n.onkeydown=ev=>{if(ev.key==="Enter")go()};
+ const pwb=$("#pw");if(pwb)pwb.onkeydown=ev=>{if(ev.key==="Enter")go()};
  on("ad",()=>{if(admin){signOut(auth);admin=false;kids=[];R=null;view="home";remMode=0;beltOK=false;remOK=false;desel={};sent={}}else view="login";msg="";draw()});
  on("bk",()=>{
   if(view==="rec"&&admin&&dirty()&&!bkAsk){bkAsk=true;draw();return}
   if(view==="rec"&&R&&R.s&&dirty()){const o=JSON.parse(R.s);R.y=o[0];R.b=o[1];R.fee=o[2]}
   bkAsk=false;view="home";rmc=0;msg="";pn={k:"",l:[]};draw()});
  on("sv",save);
- on("bpb",()=>{if(pinv($("#bpw").value)==="ABC"){beltOK=true;bmsg=""}else bmsg="Wrong password";draw()});
+ on("bpb",()=>{if(pinv($("#bpw").value)==="123"){beltOK=true;bmsg=""}else bmsg="Wrong password";draw()});
  const bp=$("#bpw");if(bp)bp.onkeydown=ev=>{if(ev.key==="Enter")$("#bpb").click()};
- on("rpb",()=>{if(pinv($("#rpw").value)==="DEF"){remOK=true;rmsg=""}else rmsg="Wrong password";draw()});
+ on("rpb",()=>{if(["456","567"].includes(pinv($("#rpw").value))){remOK=true;rmsg=""}else rmsg="Wrong password";draw()});
  const rp=$("#rpw");if(rp)rp.onkeydown=ev=>{if(ev.key==="Enter")$("#rpb").click()};
  on("nx",()=>{const k=remList().find(k=>!desel[k.id]&&!sent[k.id+"|"+remMode]&&D10(k.ph).length===10);if(!k)return;sent[k.id+"|"+remMode]=1;window.open(waTo(k.ph,remText(k,remMode)),"_blank","noopener");draw()});
  app.querySelectorAll("input[data-c]").forEach(c=>c.onchange=()=>{desel[c.dataset.c]=!c.checked;draw()});
@@ -128,6 +130,7 @@ function bind(){
  on("lkb",()=>{lk=!lk;try{localStorage.setItem("lk",lk?"1":"0")}catch(x){}draw()});
  const ay=$("#ay");if(ay)ay.onchange=()=>{qy=ay.value;draw()};
  const am=$("#amt");if(am)am.oninput=()=>{amt=+am.value||200;const a=$("#wa");if(a){const h=waLink(R);a.setAttribute("href",h);a.classList.toggle("off",h==="#")}};
+ const pd=$("#pwd");if(pd)pd.onchange=savePw;
  const ph=$("#ph");if(ph){ph.oninput=()=>{R.ph=ph.value.trim();const a=$("#wa"),h=waLink(R);a.setAttribute("href",h);a.classList.toggle("off",h==="#")};ph.onchange=savePh}
  app.querySelectorAll("a[data-s]").forEach(a=>a.addEventListener("click",()=>{sent[a.dataset.s]=1;a.classList.add("done")}));
  app.querySelectorAll("button[data-i]").forEach(b=>b.onclick=()=>mark(+b.dataset.i));
@@ -136,12 +139,12 @@ function bind(){
  app.querySelectorAll("button[data-r]").forEach(b=>b.onclick=()=>{remMode=+b.dataset.r;draw()});
  app.querySelectorAll("button[data-k]").forEach(b=>b.onclick=()=>{const k=kids.find(x=>x.id===b.dataset.k);if(k)open(k)});
 }
-function open(k){R=k;k.p0=k.ph;k.s=JSON.stringify([k.y,k.b,k.fee]);bkAsk=false;amt=k.fee||200;pn={k:"",l:[]};msg="";rmc=0;view="rec";draw()}
+function open(k){qp="";R=k;k.p0=k.ph;k.s=JSON.stringify([k.y,k.b,k.fee]);bkAsk=false;amt=k.fee||200;pn={k:"",l:[]};msg="";rmc=0;view="rec";draw()}
 async function loadAll(){
  try{const [a,b]=await Promise.all([getDocs(collection(db,"kids")),getDocs(collection(db,"contacts"))]);
-  const ph={};b.forEach(d=>{ph[d.id]=d.data().ph||""});
-  kids=[];a.forEach(d=>kids.push(mk(d.id,d.data(),ph[d.id])));
-  await Promise.all(kids.map(async k=>{k.nid=await idFor(k.n,k.l)}));
+  const ph={},pws={};b.forEach(d=>{const x=d.data();ph[d.id]=x.ph||"";pws[d.id]=x.pw||""});
+  kids=[];a.forEach(d=>kids.push(mk(d.id,d.data(),ph[d.id],pws[d.id])));
+  await Promise.all(kids.map(async k=>{k.nid=await idFor(k.n,k.l,k.pw)}));
   await migrate();
   kids.sort((x,y)=>x.n.localeCompare(y.n))}
  catch(x){msg="Could not load the children list. Check your internet."}
@@ -153,7 +156,7 @@ async function migrate(){
   if(seen.has(k.nid)){k.dup=true;continue}
   try{
    await setDoc(doc(db,"kids",k.nid),{n:k.n,l:k.l,fee:k.fee,y:k.y,b:k.b});
-   await setDoc(doc(db,"contacts",k.nid),{ph:D10(k.ph)});
+   await setDoc(doc(db,"contacts",k.nid),{ph:D10(k.ph),pw:k.pw||""});
    const old=k.id;await deleteDoc(doc(db,"kids",old));try{await deleteDoc(doc(db,"contacts",old))}catch(x){}
    k.id=k.nid;seen.add(k.nid)}
   catch(x){k.mfail=true}
@@ -164,9 +167,10 @@ async function go(){qn=$("#n").value;ql=$("#l").value;msg="";
  let k=null;
  try{
   if(admin)k=kids.find(x=>norm(x.n)===norm(qn)&&x.l===ql)||null;
-  else{msg="Searching…";draw();const sn=await getDoc(doc(db,"kids",await idFor(qn,ql)));k=sn.exists()?mk(sn.id,sn.data(),""):null}
+  else{qp=$("#pw").value;const pw=pinv(qp);if(!pw){msg="Please enter the password.";return draw()}
+   msg="Searching…";draw();const sn=await getDoc(doc(db,"kids",await idFor(qn,ql,pw)));k=sn.exists()?mk(sn.id,sn.data(),""):null}
  }catch(x){msg="Could not connect. Please check your internet and try again.";return draw()}
- if(!k){msg="No record found. Please check the name and location.";return draw()}
+ if(!k){msg="No record found. Please check the name, password and location.";return draw()}
  open(k)}
 async function login(){const u=$("#u").value.trim(),p=$("#p").value;
  if(!u||!p){msg="Enter email and password.";return draw()}
@@ -183,16 +187,28 @@ async function save(){const k=R;const am=$("#amt");if(am)k.fee=+am.value||200;ms
  try{await updateDoc(doc(db,"kids",k.id),{y:k.y,b:k.b,fee:k.fee});k.s=JSON.stringify([k.y,k.b,k.fee]);bkAsk=false;msg="Saved ✓"}
  catch(x){msg="Not saved. Check your internet and tap Save again."}
  draw()}
+async function savePw(){const k=R,p=pinv($("#pwd").value);
+ if(!p){msg="Password cannot be empty.";k.pw=k.w0;return draw()}
+ if(p===pinv(k.w0))return;
+ try{const nid=await idFor(k.n,k.l,p);
+  if(kids.some(x=>x!==k&&x.id===nid)){msg="Another child already has this name, location and password.";k.pw=k.w0;return draw()}
+  await setDoc(doc(db,"kids",nid),{n:k.n,l:k.l,fee:k.fee,y:k.y,b:k.b});
+  await setDoc(doc(db,"contacts",nid),{ph:D10(k.p0),pw:p});
+  const old=k.id;if(old!==nid){await deleteDoc(doc(db,"kids",old));try{await deleteDoc(doc(db,"contacts",old))}catch(x){}}
+  k.id=nid;k.nid=nid;k.pw=p;k.w0=p;k.s=JSON.stringify([k.y,k.b,k.fee]);pn={k:"",l:[]};msg="Password saved ✓"}
+ catch(x){msg="Password not saved. Check your internet and try again.";k.pw=k.w0}
+ draw()}
 async function savePh(){const k=R,d=D10(k.ph);
  if(d.length!==10){msg="Enter the 10-digit WhatsApp number.";k.ph=k.p0;return draw()}
  try{await setDoc(doc(db,"contacts",k.id),{ph:d},{merge:true});k.ph=d;k.p0=d}
  catch(x){msg="Number not saved. Check your internet and try again.";k.ph=k.p0;draw()}}
-async function add(){const n=$("#an").value.trim(),l=$("#al2").value,d=D10($("#aph").value),fee=+$("#afee").value||200;
+async function add(){const n=$("#an").value.trim(),l=$("#al2").value,d=D10($("#aph").value),pw=pinv($("#apw").value),fee=+$("#afee").value||200;
  if(!n){msg="Enter the child’s name.";return draw()}
+ if(!pw){msg="Enter a password for the parents.";return draw()}
  if(d.length!==10){msg="Enter the parent’s 10-digit WhatsApp number.";return draw()}
  if(kids.some(x=>norm(x.n)===norm(n)&&x.l===l)){msg="This child is already added.";return draw()}
- try{const id=await idFor(n,l),k=mk(id,{n,l,fee,y:blank(),b:fixB()},d);
-  await setDoc(doc(db,"kids",id),{n,l,fee,y:k.y,b:k.b});await setDoc(doc(db,"contacts",id),{ph:d});
+ try{const id=await idFor(n,l,pw),k=mk(id,{n,l,fee,y:blank(),b:fixB()},d,pw);
+  await setDoc(doc(db,"kids",id),{n,l,fee,y:k.y,b:k.b});await setDoc(doc(db,"contacts",id),{ph:d,pw});
   kids.push(k);kids.sort((a,b)=>a.n.localeCompare(b.n));msg="";return open(k)}
  catch(x){msg="Could not add. Check your internet and try again."}
  draw()}
