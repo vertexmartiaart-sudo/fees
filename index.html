@@ -145,29 +145,33 @@ async function pdf(loc){
  box.remove();pbusy=false;draw();
 }
 const MFULL=["January","February","March","April","May","June","July","August","September","October","November","December"];
-let regOK=false,gmsg="",gl_=LOC[0],gm_=new Date().getMonth(),gy_=qy,gdraft={},gbusy=false;
+let regOK=false,gmsg="",gl_=LOC[0],gm_=new Date().getMonth(),gy_=qy,gdraft={},gbusy=false,gk_="",gpm_=gm_,gpy_=gy_,gpl_=LOC[0];
 const ym=()=>gy_+"-"+gm_;
 const days=(k,key)=>gdraft[k.id+"|"+key]||(k.att||{})[key]||[];
 function regCard(){
- const top=`<div class="card" style="margin-top:16px"><label style="margin-top:0">Register Book</label>`;
+ const top=`<div class="card" id="reg" style="margin-top:16px"><label style="margin-top:0">Register Book</label>`;
  if(!regOK)return top+`<div class="pwrow"><input id="gpw" class="pin" type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" name="gp-x" placeholder="Password"><button class="btn" id="gpb">Open</button></div><div class="err">${e(gmsg)}</div></div>`;
- const G=kids.filter(k=>k.l===gl_),dis=gbusy?" disabled":"";
- return top+`<label>Location</label><select id="gloc"${dis}>${opts(gl_)}</select><label>Month</label><select id="gmon"${dis}>${MFULL.map((m,i)=>`<option value="${i}"${i===gm_?" selected":""}>${m}</option>`).join("")}</select><label>Year</label><select id="gyr"${dis}>${YRS.map(y=>`<option${y===gy_?" selected":""}>${y}</option>`).join("")}</select>`+
- (G.length?G.map((k,i)=>`<div style="margin-top:16px"><b>${i+1}. ${e(k.n)}</b><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:6px">${Array.from({length:31},(_,d)=>{const on_=days(k,ym()).includes(d+1);return `<button type="button" class="gb" data-k="${e(k.id)}" data-d="${d+1}" aria-pressed="${on_}" style="${boxCss(on_)}">${on_?"✓":d+1}</button>`}).join("")}</div></div>`).join(""):`<p>No children in this location.</p>`)+
- `<button class="btn" id="gsave"${dis}>Save</button><button class="btn" id="gpdf"${dis}>${gbusy?"Please wait…":"Download PDF"}</button><div class="err">${e(gmsg)}</div></div>`;
+ const G=kids.filter(k=>k.l===gl_),dis=gbusy?" disabled":"",K=G.find(k=>k.id===gk_),unsaved=Object.keys(gdraft).length>0;
+ const mon=(id,v)=>`<label>Month</label><select id="${id}"${dis}>${MFULL.map((m,i)=>`<option value="${i}"${i===v?" selected":""}>${m}</option>`).join("")}</select>`;
+ const yr=(id,v)=>`<label>Year</label><select id="${id}"${dis}>${YRS.map(y=>`<option${y===v?" selected":""}>${y}</option>`).join("")}</select>`;
+ const save=`<button class="btn" id="gsave"${dis}>Save</button>`,err=`<div class="err">${e(gmsg)}</div></div>`;
+ if(K)return top+`<div style="margin-top:12px"><b>${e(K.n)}</b></div>`+mon("gmon",gm_)+yr("gyr",gy_)+`<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:14px">${Array.from({length:31},(_,d)=>{const v=days(K,ym()).includes(d+1);return `<button type="button" class="gb" data-gk="${e(K.id)}" data-d="${d+1}" aria-pressed="${v}" style="${boxCss(v)}">${v?"✓":d+1}</button>`}).join("")}</div>`+save+`<button type="button" class="btn ghost" id="gback"${dis}>Back to names</button>`+err;
+ return top+`<label>Location</label><select id="gloc"${dis}>${opts(gl_)}</select>`+(gmsg?`<div class="err" style="${gmsg==="Saved ✓"?"color:#3ccf6e":""}">${e(gmsg)}</div>`:"")+(G.length?G.map((k,i)=>`<button type="button" class="btn ghost gn" data-gn="${e(k.id)}"${dis}>${i+1}. ${e(k.n)}</button>`).join(""):`<p>No children in this location.</p>`)+(unsaved?save:"")+
+ `<div style="margin-top:22px;border-top:1px solid #8b93a755;padding-top:14px"><b>Download Register PDF</b></div>`+mon("gpmon",gpm_)+yr("gpyr",gpy_)+`<label>Location</label><select id="gploc"${dis}>${opts(gpl_)}</select><button class="btn" id="gpdf"${dis}>${gbusy?"Please wait…":"Download PDF"}</button></div>`;
 }
 const boxCss=v=>`aspect-ratio:1;padding:0;min-width:0;border-radius:6px;font:700 12px system-ui;cursor:pointer;border:1px solid ${v?"#128a3a":"#8b93a7"};background:${v?"#128a3a":"transparent"};color:${v?"#fff":"inherit"}`;
 async function regSave(){
- gbusy=true;gmsg="Saving…";draw();
+ gbusy=true;gmsg="Saving…";draw();let saved=false;
  try{
   for(const key of Object.keys(gdraft)){
    const cut=key.lastIndexOf("|"),k=kids.find(x=>x.id===key.slice(0,cut)),m=key.slice(cut+1);
    if(k){await updateDoc(doc(db,"kids",k.id),{["att."+m]:gdraft[key]});k.att={...k.att,[m]:gdraft[key]}}
    delete gdraft[key];
   }
-  gmsg="Saved ✓";
+  gmsg="Saved ✓";gk_="";saved=true;
  }catch(x){gmsg="Not saved. Check the internet and Firestore rules."}
  gbusy=false;draw();
+ if(saved)$("#reg").scrollIntoView();
 }
 function regPages(m,y,loc){
  const G=kids.filter(k=>k.l===loc),key=y+"-"+m,c="border:1px solid #aab0bd;color:#111;padding:0;text-align:center;height:26px;",pages=[];
@@ -176,7 +180,7 @@ function regPages(m,y,loc){
 }
 async function regPdf(){
  if(Object.keys(gdraft).length){gmsg="Press Save first, then download.";return draw()}
- const m=gm_,y=gy_,loc=gl_;gbusy=true;gmsg="";draw();
+ const m=gpm_,y=gpy_,loc=gpl_;gbusy=true;gmsg="";draw();
  const box=document.createElement("div");box.style.cssText="position:fixed;left:-10000px;top:0";
  try{
   await lib("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js");
@@ -190,12 +194,13 @@ async function regPdf(){
  box.remove();gbusy=false;draw();
 }
 function regBind(){
- if(!admin){regOK=false;gdraft={};gmsg="";return}
+ if(!admin){regOK=false;gdraft={};gmsg="";gk_="";return}
  on("gpb",()=>{if(pinv($("#gpw").value)==="000"){regOK=true;gmsg=""}else gmsg="Wrong password";draw()});
  const gp=$("#gpw");if(gp)gp.onkeydown=ev=>{if(ev.key==="Enter")$("#gpb").click()};
- [["gloc",v=>gl_=v],["gmon",v=>gm_=+v],["gyr",v=>gy_=v]].forEach(([id,f])=>{const x=document.getElementById(id);if(x)x.onchange=()=>{f(x.value);gmsg="";draw()}});
- document.querySelectorAll(".gb").forEach(b=>b.onclick=()=>{if(gbusy)return;const k=kids.find(x=>x.id===b.dataset.k),d=+b.dataset.d,cur=days(k,ym()),v=!cur.includes(d);
+ [["gloc",v=>{gl_=v;gk_=""}],["gmon",v=>gm_=+v],["gyr",v=>gy_=v],["gpmon",v=>gpm_=+v],["gpyr",v=>gpy_=v],["gploc",v=>gpl_=v]].forEach(([id,f])=>{const x=document.getElementById(id);if(x)x.onchange=()=>{f(x.value);gmsg="";draw()}});
+ document.querySelectorAll(".gb").forEach(b=>b.onclick=()=>{if(gbusy)return;const k=kids.find(x=>x.id===b.dataset.gk),d=+b.dataset.d,cur=days(k,ym()),v=!cur.includes(d);
   gdraft[k.id+"|"+ym()]=v?[...cur,d]:cur.filter(x=>x!==d);b.style.cssText=boxCss(v);b.textContent=v?"✓":d;b.setAttribute("aria-pressed",v)});
+ document.querySelectorAll(".gn").forEach(b=>b.onclick=()=>{gk_=b.dataset.gn;gmsg="";draw()});on("gback",()=>{gk_="";gmsg="";draw()});
  on("gsave",regSave);on("gpdf",regPdf);
 }
 const dirty=()=>!!R&&R.s!==""&&JSON.stringify([R.y,R.b,R.fee])!==R.s;
