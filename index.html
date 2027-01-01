@@ -149,7 +149,7 @@ let regOK=false,gmsg="",gl_=LOC[0],gm_=new Date().getMonth(),gy_=qy,gdraft={},gb
 const ym=()=>gy_+"-"+gm_;
 const days=(k,key)=>gdraft[k.id+"|"+key]||(k.att||{})[key]||[];
 function regCard(){
- const top=`<div class="card" id="reg" style="margin-top:16px"><label style="margin-top:0">Register Book · v3</label>`;
+ const top=`<div class="card" id="reg" style="margin-top:16px"><label style="margin-top:0">Register Book · v4</label>`;
  if(!regOK)return top+`<div class="pwrow"><input id="gpw" class="pin" type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" name="gp-x" placeholder="Password"><button class="btn" id="gpb">Open</button></div><div class="err">${e(gmsg)}</div></div>`;
  const G=kids.filter(k=>k.l===gl_),dis=gbusy?" disabled":"",K=G.find(k=>k.id===gk_),unsaved=Object.keys(gdraft).length>0;
  const mon=(id,v)=>`<label>Month</label><select id="${id}"${dis}>${MFULL.map((m,i)=>`<option value="${i}"${i===v?" selected":""}>${m}</option>`).join("")}</select>`;
@@ -319,7 +319,9 @@ async function add(){const n=$("#an").value.trim(),l=$("#al2").value,d=D10($("#a
   kids.push(k);kids.sort((a,b)=>a.n.localeCompare(b.n));msg="";return open(k)}
  catch(x){msg="Could not add. Check your internet and try again."}
  draw()}
-async function rm(){if(!rmc){rmc=1;return draw()}
+async function rm(){
+ const p=prompt("Password to delete "+R.n);if(p===null)return;
+ if(pinv(p)!=="313"){alert("Wrong password. Nothing was deleted.");return}
  try{await deleteDoc(doc(db,"kids",R.id));try{await deleteDoc(doc(db,"contacts",R.id))}catch(x){}kids=kids.filter(x=>x.id!==R.id);R=null;view="home";rmc=0;msg=""}
  catch(x){rmc=0;msg="Could not delete. Check your internet."}
  draw()}
