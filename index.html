@@ -149,7 +149,7 @@ let regOK=false,gmsg="",gl_=LOC[0],gm_=new Date().getMonth(),gy_=qy,gdraft={},gb
 const ym=()=>gy_+"-"+gm_;
 const days=(k,key)=>gdraft[k.id+"|"+key]||(k.att||{})[key]||[];
 function regCard(){
- const top=`<div class="card" id="reg" style="margin-top:16px"><label style="margin-top:0">Register Book · v5</label>`;
+ const top=`<div class="card" id="reg" style="margin-top:16px"><label style="margin-top:0">Register Book · v7</label>`;
  if(!regOK)return top+`<div class="pwrow"><input id="gpw" class="pin" type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" name="gp-x" placeholder="Password"><button class="btn" id="gpb">Open</button></div><div class="err">${e(gmsg)}</div></div>`;
  const G=kids.filter(k=>k.l===gl_),dis=gbusy?" disabled":"",K=G.find(k=>k.id===gk_),unsaved=Object.keys(gdraft).length>0;
  const mon=(id,v)=>`<label>Month</label><select id="${id}"${dis}>${MFULL.map((m,i)=>`<option value="${i}"${i===v?" selected":""}>${m}</option>`).join("")}</select>`;
@@ -204,7 +204,7 @@ function regBind(){
  on("gsave",regSave);on("gpdf",regPdf);
 }
 const dirty=()=>!!R&&R.s!==""&&JSON.stringify([R.y,R.b,R.fee])!==R.s;
-const home=()=>`<div class="card"><label style="margin-top:0">Child’s name</label><input id="n" autocomplete="off" autocapitalize="none" placeholder="Child’s name" value="${e(qn)}">${admin?"":`<label>Password</label><input id="pw" class="pin" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" name="pw-x" placeholder="Password" value="${e(qp)}">`}<label>Location</label><select id="l">${opts(ql)}</select><button class="btn" id="go">Search</button><div class="err">${e(msg)}</div></div>`+(admin?addForm()+list()+remCard()+repCard()+regCard()+delCard():"")+`<div class="mast"></div><div class="adm"><button class="lnk" id="ad">${admin?"Log out":"Admin"}</button></div>`;
+const home=()=>`<div class="card"><label style="margin-top:0">Child’s name</label><input id="n" autocomplete="off" autocapitalize="none" placeholder="Child’s name" value="${e(qn)}">${admin?"":`<label>Password</label><input id="pw" class="pin" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" name="pw-x" placeholder="Password" value="${e(qp)}">`}<label>Location</label><select id="l">${opts(ql)}</select><button class="btn" id="go">Search</button><div class="err">${e(msg)}</div></div>`+(admin?addForm()+list()+remCard()+repCard()+regCard()+apprCard()+delCard():"")+`<div class="mast"></div><div class="adm">${admin?"":`<button class="lnk" id="tc" style="margin-right:18px">Teach</button>`}<button class="lnk" id="ad">${admin?"Log out":"Admin"}</button></div>`;
 const loginV=()=>`<div class="card"><label style="margin-top:0">Email</label><input id="u" type="email" autocomplete="username" autocapitalize="none"><label>Password</label><input id="p" type="password" autocomplete="current-password"><button class="btn" id="lg">Log in</button><div class="err">${e(msg)}</div><button class="btn ghost" id="bk">Back</button></div>`;
 const beltsHtml=(k,T)=>`<div class="bgrid">${BELTS.map((x,i)=>`<${T} class="bt${k.b[i]?" on":""}${i===10?" blk":""}" style="--c:${x[1]};--t:${i<4?"#111":"#fff"}" data-b="${i}"><small>${x[0]}</small><span class="sw">${k.b[i]?"✓":""}</span><small class="kyu">${x[2]||"&nbsp;"}</small></${T}>`).join("")}</div>`;
 const rec=k=>{const M=k.y[qy],n=M.filter(Boolean).length,t=M.reduce((a,b)=>a+b,0),T=admin?"button":"div",c=curB(k.b);
@@ -214,10 +214,94 @@ function attView(k){
  const d=(k.att||{})[qy+"-"+am_]||[];
  return `<div style="margin:18px 0"><label style="margin-top:0">രജിസ്റ്റർ · ക്ലാസ്സിൽ വന്ന ദിവസം (${qy})</label><select id="amon">${MFULL.map((m,i)=>`<option value="${i}"${i===am_?" selected":""}>${m}</option>`).join("")}</select><div style="margin:12px 0 8px"><b style="font-size:26px;color:#3ccf6e">${d.length}</b> ദിവസം ക്ലാസ്സിൽ വന്നു</div><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px">${Array.from({length:31},(_,i)=>{const v=d.includes(i+1);return `<div style="${boxCss(v)};cursor:default;display:flex;align-items:center;justify-content:center">${v?"✓":i+1}</div>`}).join("")}</div></div>`;
 }
-function draw(){app.innerHTML=head()+(view==="login"?loginV():view==="rec"&&R?rec(R):home())+"</div>";bind()}
+const TEACHER="teacher@vertex.app",tpass=v=>"vma"+pinv(v).toLowerCase();
+let tIn=false,tmsg="",tl_=LOC[0],tkids=[],tdone={},tbusy=false,tchg={};
+let aOK=false,amsg="",pend=[],aoff={},abusy=false;
+const pad=n=>String(n).padStart(2,"0"),today=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
+const dmy=d=>d.split("-").reverse().join("/");
+const pwBox=(i,b,m)=>`<div class="pwrow"><input id="${i}" type="password" autocomplete="off" placeholder="Password"><button class="btn" id="${b}">Open</button></div><div class="err">${e(m)}</div>`;
+function teachV(){
+ const top=`<div class="card"><label style="margin-top:0">Teacher Attendance · ${dmy(today())}</label>`,back=`<button class="btn ghost" id="tback">Back</button></div>`;
+ if(!tIn)return top+pwBox("tpw","tpb",tmsg)+back;
+ const G=tkids.filter(k=>k.l===tl_);
+ return top+`<label>Location</label><select id="tloc"${tbusy?" disabled":""}>${opts(tl_)}</select><div class="err">${e(tmsg)}</div>`+
+ (tbusy?"":G.length?G.map((k,i)=>`<label style="display:flex;align-items:center;gap:12px;margin-top:10px;font-size:16px"><span style="flex:1;min-width:0;overflow-wrap:anywhere">${i+1}. ${e(k.n)}</span><input type="checkbox" class="tk" data-t="${e(k.id)}" style="width:30px;height:30px;flex:none"${tdone[k.id]?" checked":""}></label>`).join("")+`<button class="btn" id="tsave">Save</button>`:`<p>No children in this location.</p>`)+back;
+}
+async function tLoad(){
+ const l=tl_;tbusy=true;tmsg="Loading…";draw();
+ try{const a=await getDocs(collection(db,"kids")),p=await getDoc(doc(db,"pending",today()+"_"+l));
+  tkids=[];a.forEach(d=>{const x=d.data();tkids.push({id:d.id,n:x.n,l:x.l})});tkids.sort((x,y)=>x.n.localeCompare(y.n));
+  tdone=p.exists()?{...p.data().m}:{};tchg={};tmsg="";}
+ catch(x){tkids=[];tmsg="Could not load. Check the internet and Firestore rules."}
+ tbusy=false;draw();
+}
+async function tOpen(){
+ const p=$("#tpw").value;if(!p)return;tmsg="Opening…";draw();
+ try{await signInWithEmailAndPassword(auth,TEACHER,tpass(p))}catch(x){tmsg="Wrong password";return draw()}
+ tIn=true;await tLoad();
+}
+async function tSave(){
+ const note=document.querySelector("#app .card .err"),m={...tchg};
+ if(!Object.keys(m).length){note.textContent="Nothing new to save.";return}
+ note.textContent="Saving…";
+ try{await setDoc(doc(db,"pending",today()+"_"+tl_),{d:today(),l:tl_,m},{merge:true});Object.keys(m).forEach(i=>{if(tchg[i]===m[i])delete tchg[i]});note.textContent="Saved ✓"}
+ catch(x){note.textContent="Not saved. Check the internet."}
+}
+const leaveOK=()=>!Object.keys(tchg).length||confirm("Ticks are not saved. Leave without saving?");
+function apprCard(){
+ const top=`<div class="card" style="margin-top:16px"><label style="margin-top:0">Teacher Attendance – Approve</label>`;
+ if(!aOK)return top+pwBox("apw","apb",amsg)+`</div>`;
+ const dis=abusy?" disabled":"";
+ return top+`<div class="err">${e(amsg)}</div>`+(pend.length?pend.map(p=>`<div style="margin-top:16px"><b>${e(p.l)} · ${dmy(p.d)}</b>${kids.filter(k=>k.l===p.l).map(k=>{const key=p.key+"|"+k.id,v=key in aoff?aoff[key]:!!p.m[k.id];return `<label style="display:flex;align-items:center;gap:12px;margin-top:8px"><span style="flex:1;min-width:0;overflow-wrap:anywhere">${e(k.n)}</span><input type="checkbox" class="ak" data-a="${e(key)}" style="width:26px;height:26px;flex:none"${v?" checked":""}></label>`}).join("")}<button class="btn aok" data-p="${e(p.key)}"${dis}>OK – Add to Register</button></div>`).join(""):`<p>Nothing waiting.</p>`)+`<button class="btn ghost" id="aref"${dis}>Refresh</button></div>`;
+}
+async function aLoad(){
+ abusy=true;draw();
+ try{const q=await getDocs(collection(db,"pending"));pend=[];
+  q.forEach(d=>{const x=d.data();if(Object.values(x.m||{}).some(Boolean))pend.push({key:d.id,d:x.d,l:x.l,m:x.m})});
+  pend.sort((a,b)=>a.key.localeCompare(b.key));}
+ catch(x){amsg="Could not load. Check the internet and Firestore rules."}
+ abusy=false;draw();
+}
+async function aOpen(){
+ const p=$("#apw").value;if(!p)return;amsg="Checking…";draw();
+ try{const r=await fetch("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key="+fb.options.apiKey,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:TEACHER,password:tpass(p),returnSecureToken:false})});
+  if(!r.ok){amsg="Wrong password";return draw()}}
+ catch(x){amsg="No internet. Try again.";return draw()}
+ aOK=true;amsg="";await aLoad();
+}
+async function approve(key){
+ if(abusy)return;abusy=true;amsg="Saving…";draw();
+ try{msg="";await loadAll();if(msg)throw 0;
+  const q=await getDoc(doc(db,"pending",key));if(q.exists()){
+  const x=q.data(),[y,m,day]=x.d.split("-").map(Number),mk_=y+"-"+(m-1);
+  const ids=new Set([...Object.keys(x.m||{}),...Object.keys(aoff).filter(a=>a.startsWith(key+"|")).map(a=>a.slice(key.length+1))]);
+  for(const id of [...ids].filter(i=>key+"|"+i in aoff?aoff[key+"|"+i]:x.m[i])){
+   const k=kids.find(z=>z.id===id);if(!k)continue;
+   const days_=[...new Set([...((k.att||{})[mk_]||[]),day])];
+   await updateDoc(doc(db,"kids",id),{["att."+mk_]:days_});k.att={...k.att,[mk_]:days_};
+   const g=id+"|"+mk_;if(gdraft[g])gdraft[g]=[...new Set([...gdraft[g],day])];
+  }
+  await deleteDoc(doc(db,"pending",key));}
+  amsg="Added to Register ✓";}
+ catch(x){amsg="Not saved. Check the internet and try again."}
+ abusy=false;await aLoad();
+}
+function teachBind(){
+ if(!admin){aOK=false;amsg="";pend=[];aoff={}}
+ on("tc",()=>{view="teach";tIn=false;tmsg="";msg="";draw()});
+ on("tpb",tOpen);const tp=$("#tpw");if(tp)tp.onkeydown=ev=>{if(ev.key==="Enter")tOpen()};
+ on("tback",()=>{if(!leaveOK())return;tchg={};view="home";tIn=false;tkids=[];tdone={};tmsg="";signOut(auth);draw()});
+ const tl=$("#tloc");if(tl)tl.onchange=()=>{if(!leaveOK()){tl.value=tl_;return}tl_=tl.value;tLoad()};
+ document.querySelectorAll(".tk").forEach(b=>b.onchange=()=>{tdone[b.dataset.t]=tchg[b.dataset.t]=b.checked});on("tsave",tSave);
+ on("apb",aOpen);const ap=$("#apw");if(ap)ap.onkeydown=ev=>{if(ev.key==="Enter")aOpen()};
+ on("aref",()=>{amsg="";aLoad()});
+ document.querySelectorAll(".ak").forEach(b=>b.onchange=()=>{aoff[b.dataset.a]=b.checked});
+ document.querySelectorAll(".aok").forEach(b=>b.onclick=()=>approve(b.dataset.p));
+}
+function draw(){app.innerHTML=head()+(view==="login"?loginV():view==="teach"?teachV():view==="rec"&&R?rec(R):home())+"</div>";bind()}
 function bind(){
  const amo=$("#amon");if(amo)amo.onchange=()=>{am_=+amo.value;draw()};
- regBind();delBind();on("pdf",()=>pdf());on("pdfl",()=>pdf(rl_));const rlo=$("#rloc");if(rlo)rlo.onchange=()=>{rl_=rlo.value};const lmo=$("#lmon");if(lmo)lmo.onchange=()=>{lm_=+lmo.value};const lyr=$("#lyr");if(lyr)lyr.onchange=()=>{ly_=lyr.value};const rmo=$("#rmon");if(rmo)rmo.onchange=()=>{rm_=+rmo.value};const ryr=$("#ryr");if(ryr)ryr.onchange=()=>{ry_=ryr.value};
+ teachBind();regBind();delBind();on("pdf",()=>pdf());on("pdfl",()=>pdf(rl_));const rlo=$("#rloc");if(rlo)rlo.onchange=()=>{rl_=rlo.value};const lmo=$("#lmon");if(lmo)lmo.onchange=()=>{lm_=+lmo.value};const lyr=$("#lyr");if(lyr)lyr.onchange=()=>{ly_=lyr.value};const rmo=$("#rmon");if(rmo)rmo.onchange=()=>{rm_=+rmo.value};const ryr=$("#ryr");if(ryr)ryr.onchange=()=>{ry_=ryr.value};
  on("go",go);const n=$("#n");if(n)n.onkeydown=ev=>{if(ev.key==="Enter")go()};
  const pwb=$("#pw");if(pwb)pwb.onkeydown=ev=>{if(ev.key==="Enter")go()};
  on("ad",()=>{if(admin){signOut(auth);admin=false;kids=[];R=null;view="home";remMode=0;beltOK=false;remOK=false;desel={};sent={}}else view="login";msg="";draw()});
@@ -350,6 +434,7 @@ function delBind(){
 }
 onAuthStateChanged(auth,async u=>{
  const ok=!!u&&!!u.email&&u.email.toLowerCase()===ADMIN;
+ if(u&&u.email&&u.email.toLowerCase()===TEACHER){if(view!=="teach")await signOut(auth);return}
  if(u&&!ok){await signOut(auth);return}
  if(ok&&!admin){admin=true;await loadAll()}
  if(!ok&&admin){admin=false;kids=[];R=null;view="home"}
