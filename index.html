@@ -105,7 +105,34 @@ if(!remOK)return `<div class="card" style="margin-top:16px"><label style="margin
 const L=remList(),paid=kids.length-L.length,left=L.filter(k=>!desel[k.id]&&!sent[k.id+"|"+remMode]&&D10(k.ph).length===10).length;
 return `<div class="card" style="margin-top:16px"><label style="margin-top:0">ഓർമ്മപ്പെടുത്തൽ</label><div class="seg"><button class="btn ghost${remMode===1?" on":""}" data-r="1">1st: fee due</button><button class="btn ghost${remMode===2?" on":""}" data-r="2">Last day: not paid</button></div>`+(remMode?`<button class="btn ghost${lk?" on":""}" id="lkb">${lk?"☑":"☐"} Add website link to message</button><div class="note">${kids.length} children · ${paid} paid this month · ${L.length} not paid. Tick the ones to message.</div>${L.map(k=>`<div class="ck"><input type="checkbox" data-c="${e(k.id)}"${desel[k.id]?"":" checked"}><span>${e(k.n)} · ${e(k.l)}</span><a class="btn wa${D10(k.ph).length===10?"":" off"}${sent[k.id+"|"+remMode]?" done":""}" data-s="${e(k.id)}|${remMode}" target="_blank" rel="noopener" href="${waTo(k.ph,remText(k,remMode))}">Send</a></div>`).join("")}<button class="btn wa${left?"":" off"}" id="nx">Send to next selected (${left} left)</button>`:`<div class="note">Choose which message to send.</div>`)+`</div>`};
 let rm_=new Date().getMonth(),ry_=qy,pmsg="",pbusy=false,rl_=LOC[0],lm_=rm_,ly_=ry_;
-const repCard=()=>`<div class="card" style="margin-top:16px"><label style="margin-top:0">Fee Report (PDF)</label><label>Month</label><select id="rmon">${MFULL.map((m,i)=>`<option value="${i}"${i===rm_?" selected":""}>${m}</option>`).join("")}</select><label>Year</label><select id="ryr">${YRS.map(y=>`<option${y===ry_?" selected":""}>${y}</option>`).join("")}</select><button class="btn" id="pdf"${pbusy?" disabled":""}>${pbusy?"Preparing PDF…":"Download PDF – All Locations"}</button><label style="margin-top:22px">Location</label><select id="rloc">${opts(rl_)}</select><label>Month</label><select id="lmon">${MFULL.map((m,i)=>`<option value="${i}"${i===lm_?" selected":""}>${m}</option>`).join("")}</select><label>Year</label><select id="lyr">${YRS.map(y=>`<option${y===ly_?" selected":""}>${y}</option>`).join("")}</select><button class="btn" id="pdfl"${pbusy?" disabled":""}>Download PDF – Selected Location</button><div class="err">${e(pmsg)}</div></div>`;
+const repCard=()=>{const dis=pbusy?" disabled":"",yr=(id,v)=>`<label>Year</label><select id="${id}">${YRS.map(y=>`<option${y===v?" selected":""}>${y}</option>`).join("")}</select>`;
+ return `<div class="card" style="margin-top:16px"><label style="margin-top:0">Monthly Fee Report (PDF)</label><label>Location</label><select id="rloc">${opts(rl_)}</select><label>Month</label><select id="lmon">${MFULL.map((m,i)=>`<option value="${i}"${i===lm_?" selected":""}>${m}</option>`).join("")}</select>${yr("lyr",ly_)}<button class="btn" id="pdfl"${dis}>Download Month PDF</button>
+ <div style="margin-top:22px;border-top:1px solid #8b93a755;padding-top:14px"><b>Yearly Fee Report (PDF)</b></div><label>Location</label><select id="yloc">${opts(yl_)}</select>${yr("yyr",yy_)}<button class="btn" id="pdfy"${dis}>Download Year PDF</button><div class="err">${pbusy?"Preparing PDF…":e(pmsg)}</div></div>`};
+let yl_=LOC[0],yy_=qy;
+function yearPages(year,loc){
+ const G=kids.filter(k=>k.l===loc),now=new Date(),upto=+year<now.getFullYear()?12:+year>now.getFullYear()?0:now.getMonth()+1;
+ let got=0,due=0;
+ const c="border:1px solid #aab0bd;color:#111;padding:0 3px;text-align:center;height:24px;overflow:hidden;white-space:nowrap;";
+ const rows=G.map((k,i)=>{const M=k.y[year],paid=M.reduce((a,v)=>a+(v||0),0),d=M.filter((v,m)=>m<upto&&!(v>0)).length*k.fee;got+=paid;due+=d;
+  return `<tr><td style="${c}">${i+1}</td><td style="${c}text-align:left">${e(k.n)}</td>${M.map((v,m)=>`<td style="${c}font-weight:700;color:${v>0?"#128a3a":"#d21f1f"}">${v>0?"✔":m<upto?"✘":""}</td>`).join("")}<td style="${c}color:#128a3a">₹${paid}</td><td style="${c}color:#d21f1f">₹${d}</td></tr>`});
+ const pages=[];for(let i=0;i===0||i<rows.length;i+=20)pages.push(rows.slice(i,i+20).join(""));
+ const sum=`<table style="width:360px;margin:12px 0 0 auto;border-collapse:collapse">${[["ആകെ കിട്ടേണ്ടത്",got+due,"#111"],["ഇതുവരെ കിട്ടിയത്",got,"#128a3a"],["ഇനി കിട്ടാനുള്ളത്",due,"#d21f1f"]].map(r=>`<tr><td style="${c}text-align:left;font-weight:700">${r[0]}</td><td style="${c}text-align:right;font-weight:700;color:${r[2]}">₹${r[1]}</td></tr>`).join("")}</table>`;
+ return pages.map((b,n)=>`<div style="width:1123px;height:794px;box-sizing:border-box;padding:32px;background:#fff;color:#111;font:12px/1.3 Montserrat,'Noto Sans Malayalam',system-ui,sans-serif"><div style="text-align:center;font-size:20px;font-weight:700">VERTEX MARTIAL ARTS ACADEMY</div><div style="text-align:center;margin:4px 0 12px;font-size:14px">ഫീസ് റിപ്പോർട്ട് ${year} · ${e(loc)}</div><table style="width:100%;border-collapse:collapse;table-layout:fixed"><colgroup><col style="width:34px"><col style="width:230px">${"<col>".repeat(12)}<col style="width:80px"><col style="width:80px"></colgroup><tr>${["No","Name",...MON,"കിട്ടിയത്","ബാക്കി"].map(t=>`<th style="${c}background:#111a33;color:#fff">${t}</th>`).join("")}</tr>${b}</table>${n===pages.length-1?sum:""}<div style="text-align:right;margin-top:8px;color:#666">${n+1} / ${pages.length}</div></div>`);
+}
+async function yearPdf(){
+ const y=yy_,loc=yl_;pbusy=true;pmsg="";draw();
+ const box=document.createElement("div");box.style.cssText="position:fixed;left:-10000px;top:0";
+ try{
+  await lib("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js");
+  await lib("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
+  msg="";await loadAll();if(msg)throw 0;
+  box.innerHTML=yearPages(y,loc).join("");document.body.appendChild(box);await document.fonts.ready;
+  const P=new window.jspdf.jsPDF({orientation:"landscape",unit:"mm",format:"a4",compress:true});
+  let i=0;for(const el of box.children){if(i++)P.addPage();const cv=await window.html2canvas(el,{scale:2,backgroundColor:"#fff"});P.addImage(cv.toDataURL("image/jpeg",.92),"JPEG",0,0,297,210)}
+  P.save(`Fee-Report-${loc.replace(/ /g,"-")}-${y}.pdf`);
+ }catch(x){pmsg="Could not make the PDF. Check the internet and try again."}
+ box.remove();pbusy=false;draw();
+}
 const lib=u=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${u}"]`))return ok();const t=document.createElement("script");t.src=u;t.onload=ok;t.onerror=()=>{t.remove();no()};document.head.appendChild(t)});
 function reportPages(m,y,loc){
  const K=loc?kids.filter(k=>k.l===loc):kids;
@@ -150,7 +177,7 @@ let regOK=false,gmsg="",gl_=LOC[0],gm_=new Date().getMonth(),gy_=qy,gdraft={},gb
 const ym=()=>gy_+"-"+gm_;
 const days=(k,key)=>gdraft[k.id+"|"+key]||(k.att||{})[key]||[];
 function regCard(){
- const top=`<div class="card" id="reg" style="margin-top:16px"><label style="margin-top:0">Register Book · v11</label>`;
+ const top=`<div class="card" id="reg" style="margin-top:16px"><label style="margin-top:0">Register Book · v13</label>`;
  if(!regOK)return top+`<div class="pwrow"><input id="gpw" class="pin" type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" name="gp-x" placeholder="Password"><button class="btn" id="gpb">Open</button></div><div class="err">${e(gmsg)}</div></div>`;
  const G=kids.filter(k=>k.l===gl_),dis=gbusy?" disabled":"",K=G.find(k=>k.id===gk_),unsaved=Object.keys(gdraft).length>0;
  const mon=(id,v)=>`<label>Month</label><select id="${id}"${dis}>${MFULL.map((m,i)=>`<option value="${i}"${i===v?" selected":""}>${m}</option>`).join("")}</select>`;
@@ -273,7 +300,8 @@ function attView(k){
  return `<div style="margin:18px 0"><label style="margin-top:0">രജിസ്റ്റർ · ക്ലാസ്സിൽ വന്ന ദിവസം (${qy})</label><select id="amon">${MFULL.map((m,i)=>`<option value="${i}"${i===am_?" selected":""}>${m}</option>`).join("")}</select><div style="margin:12px 0 8px"><b style="font-size:26px;color:#3ccf6e">${d.length}</b> ദിവസം ക്ലാസ്സിൽ വന്നു</div><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px">${Array.from({length:31},(_,i)=>{const v=d.includes(i+1);return `<div style="${boxCss(v)};cursor:default;display:flex;align-items:center;justify-content:center">${v?"✓":i+1}</div>`}).join("")}</div></div>`;
 }
 const TEACHER="teacher@vertex.app",tpass=v=>"vma"+pinv(v).toLowerCase();
-let tIn=false,tmsg="",tl_=LOC[0],tkids=[],tdone={},tbusy=false,tchg={};
+let tIn=false,tmsg="",tl_=LOC[0],tkids=[],tdone={},tbusy=false,tchg={},tq_="";
+const tmatch=n=>n.toLowerCase().includes(tq_.trim().toLowerCase());
 let aOK=false,amsg="",pend=[],aoff={},abusy=false;
 const pad=n=>String(n).padStart(2,"0"),today=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
 const dmy=d=>d.split("-").reverse().join("/");
@@ -283,10 +311,10 @@ function teachV(){
  if(!tIn)return top+pwBox("tpw","tpb",tmsg)+back;
  const G=tkids.filter(k=>k.l===tl_);
  return top+`<label>Location</label><select id="tloc"${tbusy?" disabled":""}>${opts(tl_)}</select><div class="err">${e(tmsg)}</div>`+
- (tbusy?"":G.length?G.map((k,i)=>`<label style="display:flex;align-items:center;gap:12px;margin-top:10px;font-size:16px"><span style="flex:1;min-width:0;overflow-wrap:anywhere">${i+1}. ${e(k.n)}</span><input type="checkbox" class="tk" data-t="${e(k.id)}" style="width:30px;height:30px;flex:none"${tdone[k.id]?" checked":""}></label>`).join("")+`<button class="btn" id="tsave">Save</button>`:`<p>No children in this location.</p>`)+back;
+ (tbusy?"":G.length?`<div class="pwrow"><input id="tq" type="text" autocomplete="off" placeholder="Search name" value="${e(tq_)}" style="flex:1;min-width:0"><button type="button" class="btn" id="tall">All</button></div>`+G.map((k,i)=>`<label class="trow" data-n="${e(k.n)}" style="display:${tmatch(k.n)?"flex":"none"};align-items:center;gap:12px;margin-top:10px;font-size:16px"><span style="flex:1;min-width:0;overflow-wrap:anywhere">${i+1}. ${e(k.n)}</span><input type="checkbox" class="tk" data-t="${e(k.id)}" style="width:30px;height:30px;flex:none"${tdone[k.id]?" checked":""}></label>`).join("")+`<button class="btn" id="tsave">Save</button>`:`<p>No children in this location.</p>`)+back;
 }
 async function tLoad(){
- const l=tl_;tbusy=true;tmsg="Loading…";draw();
+ const l=tl_;tbusy=true;tmsg="Loading…";tq_="";draw();
  try{const a=await getDocs(collection(db,"kids")),p=await getDoc(doc(db,"pending",today()+"_"+l));
   tkids=[];a.forEach(d=>{const x=d.data();tkids.push({id:d.id,n:x.n,l:x.l})});tkids.sort((x,y)=>x.n.localeCompare(y.n));
   tdone=p.exists()?{...p.data().m}:{};tchg={};tmsg="";}
@@ -351,6 +379,8 @@ function teachBind(){
  on("tback",()=>{if(!leaveOK())return;tchg={};view="home";tIn=false;tkids=[];tdone={};tmsg="";signOut(auth);draw()});
  const tl=$("#tloc");if(tl)tl.onchange=()=>{if(!leaveOK()){tl.value=tl_;return}tl_=tl.value;tLoad()};
  document.querySelectorAll(".tk").forEach(b=>b.onchange=()=>{tdone[b.dataset.t]=tchg[b.dataset.t]=b.checked});on("tsave",tSave);
+ const tq=$("#tq");if(tq)tq.oninput=()=>{tq_=tq.value;document.querySelectorAll(".trow").forEach(r=>r.style.display=tmatch(r.dataset.n)?"flex":"none")};
+ on("tall",()=>{const B=[...document.querySelectorAll(".tk")],v=!B.every(b=>b.checked);B.forEach(b=>{if(b.checked!==v){b.checked=v;tdone[b.dataset.t]=tchg[b.dataset.t]=v}})});
  on("okpb",aOpen);const ap=$("#okpw");if(ap)ap.onkeydown=ev=>{if(ev.key==="Enter")aOpen()};
  on("aref",()=>{amsg="";aLoad()});
  document.querySelectorAll(".ak").forEach(b=>b.onchange=()=>{aoff[b.dataset.a]=b.checked});
@@ -359,7 +389,7 @@ function teachBind(){
 function draw(){app.innerHTML=head()+(view==="login"?loginV():view==="teach"?teachV():view==="rec"&&R?rec(R):home())+"</div>";bind()}
 function bind(){
  const amo=$("#amon");if(amo)amo.onchange=()=>{am_=+amo.value;draw()};
- teachBind();regBind();delBind();on("pdf",()=>pdf());on("pdfl",()=>pdf(rl_));const rlo=$("#rloc");if(rlo)rlo.onchange=()=>{rl_=rlo.value};const lmo=$("#lmon");if(lmo)lmo.onchange=()=>{lm_=+lmo.value};const lyr=$("#lyr");if(lyr)lyr.onchange=()=>{ly_=lyr.value};const rmo=$("#rmon");if(rmo)rmo.onchange=()=>{rm_=+rmo.value};const ryr=$("#ryr");if(ryr)ryr.onchange=()=>{ry_=ryr.value};
+ teachBind();regBind();delBind();on("pdfy",yearPdf);const ylo=$("#yloc");if(ylo)ylo.onchange=()=>{yl_=ylo.value};const yye=$("#yyr");if(yye)yye.onchange=()=>{yy_=yye.value};on("pdfl",()=>pdf(rl_));const rlo=$("#rloc");if(rlo)rlo.onchange=()=>{rl_=rlo.value};const lmo=$("#lmon");if(lmo)lmo.onchange=()=>{lm_=+lmo.value};const lyr=$("#lyr");if(lyr)lyr.onchange=()=>{ly_=lyr.value};const rmo=$("#rmon");if(rmo)rmo.onchange=()=>{rm_=+rmo.value};const ryr=$("#ryr");if(ryr)ryr.onchange=()=>{ry_=ryr.value};
  on("go",go);const n=$("#n");if(n)n.onkeydown=ev=>{if(ev.key==="Enter")go()};
  const pwb=$("#pw");if(pwb)pwb.onkeydown=ev=>{if(ev.key==="Enter")go()};
  on("ad",()=>{if(admin){signOut(auth);admin=false;kids=[];R=null;view="home";remMode=0;beltOK=false;remOK=false;desel={};sent={}}else view="login";msg="";draw()});
