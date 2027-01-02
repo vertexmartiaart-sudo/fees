@@ -149,7 +149,7 @@ let regOK=false,gmsg="",gl_=LOC[0],gm_=new Date().getMonth(),gy_=qy,gdraft={},gb
 const ym=()=>gy_+"-"+gm_;
 const days=(k,key)=>gdraft[k.id+"|"+key]||(k.att||{})[key]||[];
 function regCard(){
- const top=`<div class="card" id="reg" style="margin-top:16px"><label style="margin-top:0">Register Book · v7</label>`;
+ const top=`<div class="card" id="reg" style="margin-top:16px"><label style="margin-top:0">Register Book · v9</label>`;
  if(!regOK)return top+`<div class="pwrow"><input id="gpw" class="pin" type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" name="gp-x" placeholder="Password"><button class="btn" id="gpb">Open</button></div><div class="err">${e(gmsg)}</div></div>`;
  const G=kids.filter(k=>k.l===gl_),dis=gbusy?" disabled":"",K=G.find(k=>k.id===gk_),unsaved=Object.keys(gdraft).length>0;
  const mon=(id,v)=>`<label>Month</label><select id="${id}"${dis}>${MFULL.map((m,i)=>`<option value="${i}"${i===v?" selected":""}>${m}</option>`).join("")}</select>`;
@@ -203,12 +203,48 @@ function regBind(){
  document.querySelectorAll(".gn").forEach(b=>b.onclick=()=>{gk_=b.dataset.gn;gmsg="";draw()});on("gback",()=>{gk_="";gmsg="";draw()});
  on("gsave",regSave);on("gpdf",regPdf);
 }
+async function poster(){
+ const k=R;
+ if(dirty()){alert("Press Save first, then make the poster.");return}
+ const L=pn.k===k.id+"|"+qy?[...pn.l].sort((a,b)=>a-b):[],ML=(L.length?L:[new Date().getMonth()]).filter(i=>k.y[qy][i]>0);
+ if(!ML.length){alert("This month is not marked as paid. Mark the month and press Save first.");return}
+ const total=ML.reduce((a,i)=>a+k.y[qy][i],0),date=new Date().toLocaleDateString("en-GB");
+ const c=document.createElement("canvas");c.width=1080;c.height=1350;const g=c.getContext("2d");
+ const F=(w,n)=>`${w} ${n}px Montserrat,'Noto Sans Malayalam',system-ui,sans-serif`;
+ const text=(t,x,y,n,col,w=700,max=960,al="center")=>{g.textAlign=al;g.fillStyle=col;g.font=F(w,n);while(n>20&&g.measureText(t).width>max){n-=2;g.font=F(w,n)}g.fillText(t,x,y)};
+ const bg=g.createLinearGradient(0,0,0,1350);bg.addColorStop(0,"#16244d");bg.addColorStop(1,"#05070d");g.fillStyle=bg;g.fillRect(0,0,1080,1350);
+ const src=(getComputedStyle(document.documentElement).getPropertyValue("--logo").match(/url\(["']?(.*?)["']?\)/)||[])[1];
+ if(src){try{const im=new Image();im.src=src;await im.decode();g.save();g.beginPath();g.arc(540,165,105,0,7);g.clip();g.drawImage(im,435,60,210,210);g.restore()}catch(x){}}
+ text("VERTEX MARTIAL ARTS ACADEMY",540,350,48,"#fff",800);
+ text(k.l,540,405,32,"#aab6d6",500);
+ g.fillStyle="#fff";g.beginPath();g.roundRect?g.roundRect(70,460,940,740,36):g.rect(70,460,940,740);g.fill();
+ text("ഫീസ് റെസീറ്റ്",540,550,52,"#16244d",800);
+ text(k.n,540,665,76,"#111",800,860);
+ const row=(a,b,y)=>{text(a,130,y,36,"#6b7280",500,300,"left");text(b,950,y,40,"#111",700,520,"right");g.fillStyle="#e5e7eb";g.fillRect(130,y+28,820,2)};
+ row("തീയതി",date,770);row("മാസം",ML.map(i=>MAL[i]).join(", ")+" "+qy,865);
+ text("അടച്ച തുക",540,975,36,"#6b7280",500);text("₹"+total,540,1080,104,"#128a3a",800);
+ text("✔ PAID",540,1155,38,"#128a3a",800);
+ text("നന്ദി 🙏",540,1285,48,"#fff",700);
+ const blob=await new Promise(r=>c.toBlob(r,"image/png"));
+ if(!blob){alert("Could not make the poster.");return}
+ const file=new File([blob],`Receipt-${k.n.replace(/\s+/g,"-")}-${date.replace(/\//g,"-")}.png`,{type:"image/png"});
+ const url=URL.createObjectURL(blob),box=document.createElement("div");
+ box.style.cssText="position:fixed;inset:0;z-index:99;background:#000e;overflow:auto;padding:16px";
+ box.innerHTML=`<div style="max-width:420px;margin:0 auto"><img src="${url}" alt="Receipt" style="width:100%;border-radius:12px"><button type="button" class="btn">Send</button><button type="button" class="btn ghost">Close</button></div>`;
+ const [send,close]=box.querySelectorAll("button");
+ close.onclick=()=>{box.remove();URL.revokeObjectURL(url)};
+ send.onclick=async()=>{
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]})}catch(x){if(x.name!=="AbortError")alert("Could not share. Try again.")}}
+  else{const a=document.createElement("a");a.href=url;a.download=file.name;a.click();alert("Poster downloaded. Attach it in WhatsApp.")}
+ };
+ document.body.appendChild(box);
+}
 const dirty=()=>!!R&&R.s!==""&&JSON.stringify([R.y,R.b,R.fee])!==R.s;
 const home=()=>`<div class="card"><label style="margin-top:0">Child’s name</label><input id="n" autocomplete="off" autocapitalize="none" placeholder="Child’s name" value="${e(qn)}">${admin?"":`<label>Password</label><input id="pw" class="pin" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" name="pw-x" placeholder="Password" value="${e(qp)}">`}<label>Location</label><select id="l">${opts(ql)}</select><button class="btn" id="go">Search</button><div class="err">${e(msg)}</div></div>`+(admin?addForm()+list()+remCard()+repCard()+regCard()+apprCard()+delCard():"")+`<div class="mast"></div><div class="adm">${admin?"":`<button class="lnk" id="tc" style="margin-right:18px">Teach</button>`}<button class="lnk" id="ad">${admin?"Log out":"Admin"}</button></div>`;
 const loginV=()=>`<div class="card"><label style="margin-top:0">Email</label><input id="u" type="email" autocomplete="username" autocapitalize="none"><label>Password</label><input id="p" type="password" autocomplete="current-password"><button class="btn" id="lg">Log in</button><div class="err">${e(msg)}</div><button class="btn ghost" id="bk">Back</button></div>`;
 const beltsHtml=(k,T)=>`<div class="bgrid">${BELTS.map((x,i)=>`<${T} class="bt${k.b[i]?" on":""}${i===10?" blk":""}" style="--c:${x[1]};--t:${i<4?"#111":"#fff"}" data-b="${i}"><small>${x[0]}</small><span class="sw">${k.b[i]?"✓":""}</span><small class="kyu">${x[2]||"&nbsp;"}</small></${T}>`).join("")}</div>`;
 const rec=k=>{const M=k.y[qy],n=M.filter(Boolean).length,t=M.reduce((a,b)=>a+b,0),T=admin?"button":"div",c=curB(k.b);
-return `<div class="card"><div class="who"><div><b>${e(k.n)}</b><span>${e(k.l)}, ${qy}${admin&&k.ph?" · "+e(k.ph):""}</span></div><div class="sum"><b>${n} of 12</b><br>months paid, ₹${t}</div></div><div class="yrs">${YRS.map(y=>`<button class="yb${y===qy?" on":""}" data-y="${y}">${y}</button>`).join("")}</div><div class="grid">${M.map((v,i)=>`<${T} class="m${v?" p":""}" data-i="${i}"><small>${MON[i]}</small>${v?`<span class="dot">✓</span><em>₹${v}</em>`:"<em>–</em>"}</${T}>`).join("")}</div>${admin?"":attView(k)}<div class="bh">Belt<b>${c>=0?BNAME[c]:"–"}</b></div>${admin&&!beltOK?`<div class="pwrow"><input id="bpw" class="pin" type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" name="bp-x" placeholder="Belt password"><button class="btn" id="bpb">Unlock</button></div><div class="err">${e(bmsg)}</div>`:""}${beltsHtml(k,admin&&beltOK?"button":"div")}`+(admin?`<label>Year (select the year to mark fees)</label><select id="ay">${yopts()}</select><label>Amount when marking a month (₹)</label><input id="amt" type="number" inputmode="numeric" value="${amt}"><div class="err${msg.startsWith("Saved")?" ok":""}">${msg?e(msg):dirty()?"Unsaved changes – press Save.":"Tap a month or a belt, then press Save."}</div><label>Password</label><input id="pwd" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Password for the parents" value="${e(k.pw||"")}">${!k.pw?`<div class="err">Set a password so parents can open this record.</div>`:""}<label>Parent’s WhatsApp number</label><input id="ph" type="tel" inputmode="tel" autocomplete="off" placeholder="e.g. 9876543210" value="${e(k.ph||"")}">${k.dup?`<div class="err">Another child has the same name and location. Parents cannot search this one until the name is made different.</div>`:""}${D10(k.ph).length!==10?`<div class="err">Add the parent’s 10-digit WhatsApp number to send messages.</div>`:""}<button class="btn ghost${lk?" on":""}" id="lkb">${lk?"☑":"☐"} Add website link to message</button><button class="btn${dirty()?"":" ghost"}" id="sv">${dirty()?"Save changes":"Save"}</button><a class="btn wa${waLink(k)==="#"?" off":""}" id="wa" href="${waLink(k)}" target="_blank" rel="noopener">Send receipt on WhatsApp</a>`:"")+`<button class="btn ghost" id="bk">${bkAsk?"Unsaved changes – tap again to leave without saving":"Back"}</button></div>`};
+return `<div class="card"><div class="who"><div><b>${e(k.n)}</b><span>${e(k.l)}, ${qy}${admin&&k.ph?" · "+e(k.ph):""}</span></div><div class="sum"><b>${n} of 12</b><br>months paid, ₹${t}</div></div><div class="yrs">${YRS.map(y=>`<button class="yb${y===qy?" on":""}" data-y="${y}">${y}</button>`).join("")}</div><div class="grid">${M.map((v,i)=>`<${T} class="m${v?" p":""}" data-i="${i}"><small>${MON[i]}</small>${v?`<span class="dot">✓</span><em>₹${v}</em>`:"<em>–</em>"}</${T}>`).join("")}</div>${admin?"":attView(k)}<div class="bh">Belt<b>${c>=0?BNAME[c]:"–"}</b></div>${admin&&!beltOK?`<div class="pwrow"><input id="bpw" class="pin" type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" name="bp-x" placeholder="Belt password"><button class="btn" id="bpb">Unlock</button></div><div class="err">${e(bmsg)}</div>`:""}${beltsHtml(k,admin&&beltOK?"button":"div")}`+(admin?`<label>Year (select the year to mark fees)</label><select id="ay">${yopts()}</select><label>Amount when marking a month (₹)</label><input id="amt" type="number" inputmode="numeric" value="${amt}"><div class="err${msg.startsWith("Saved")?" ok":""}">${msg?e(msg):dirty()?"Unsaved changes – press Save.":"Tap a month or a belt, then press Save."}</div><label>Password</label><input id="pwd" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Password for the parents" value="${e(k.pw||"")}">${!k.pw?`<div class="err">Set a password so parents can open this record.</div>`:""}<label>Parent’s WhatsApp number</label><input id="ph" type="tel" inputmode="tel" autocomplete="off" placeholder="e.g. 9876543210" value="${e(k.ph||"")}">${k.dup?`<div class="err">Another child has the same name and location. Parents cannot search this one until the name is made different.</div>`:""}${D10(k.ph).length!==10?`<div class="err">Add the parent’s 10-digit WhatsApp number to send messages.</div>`:""}<button class="btn ghost${lk?" on":""}" id="lkb">${lk?"☑":"☐"} Add website link to message</button><button class="btn${dirty()?"":" ghost"}" id="sv">${dirty()?"Save changes":"Save"}</button><a class="btn wa${waLink(k)==="#"?" off":""}" id="wa" href="${waLink(k)}" target="_blank" rel="noopener">Send receipt on WhatsApp</a><button type="button" class="btn" id="pst">Receipt poster</button>`:"")+`<button class="btn ghost" id="bk">${bkAsk?"Unsaved changes – tap again to leave without saving":"Back"}</button></div>`};
 let am_=new Date().getMonth();
 function attView(k){
  const d=(k.att||{})[qy+"-"+am_]||[];
@@ -250,7 +286,7 @@ async function tSave(){
 const leaveOK=()=>!Object.keys(tchg).length||confirm("Ticks are not saved. Leave without saving?");
 function apprCard(){
  const top=`<div class="card" style="margin-top:16px"><label style="margin-top:0">Teacher Attendance – Approve</label>`;
- if(!aOK)return top+pwBox("apw","apb",amsg)+`</div>`;
+ if(!aOK)return top+pwBox("okpw","okpb",amsg)+`</div>`;
  const dis=abusy?" disabled":"";
  return top+`<div class="err">${e(amsg)}</div>`+(pend.length?pend.map(p=>`<div style="margin-top:16px"><b>${e(p.l)} · ${dmy(p.d)}</b>${kids.filter(k=>k.l===p.l).map(k=>{const key=p.key+"|"+k.id,v=key in aoff?aoff[key]:!!p.m[k.id];return `<label style="display:flex;align-items:center;gap:12px;margin-top:8px"><span style="flex:1;min-width:0;overflow-wrap:anywhere">${e(k.n)}</span><input type="checkbox" class="ak" data-a="${e(key)}" style="width:26px;height:26px;flex:none"${v?" checked":""}></label>`}).join("")}<button class="btn aok" data-p="${e(p.key)}"${dis}>OK – Add to Register</button></div>`).join(""):`<p>Nothing waiting.</p>`)+`<button class="btn ghost" id="aref"${dis}>Refresh</button></div>`;
 }
@@ -263,7 +299,7 @@ async function aLoad(){
  abusy=false;draw();
 }
 async function aOpen(){
- const p=$("#apw").value;if(!p)return;amsg="Checking…";draw();
+ const p=$("#okpw").value;if(!p){amsg="Type the password";return draw()}amsg="Checking…";draw();
  try{const r=await fetch("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key="+fb.options.apiKey,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:TEACHER,password:tpass(p),returnSecureToken:false})});
   if(!r.ok){amsg="Wrong password";return draw()}}
  catch(x){amsg="No internet. Try again.";return draw()}
@@ -293,7 +329,7 @@ function teachBind(){
  on("tback",()=>{if(!leaveOK())return;tchg={};view="home";tIn=false;tkids=[];tdone={};tmsg="";signOut(auth);draw()});
  const tl=$("#tloc");if(tl)tl.onchange=()=>{if(!leaveOK()){tl.value=tl_;return}tl_=tl.value;tLoad()};
  document.querySelectorAll(".tk").forEach(b=>b.onchange=()=>{tdone[b.dataset.t]=tchg[b.dataset.t]=b.checked});on("tsave",tSave);
- on("apb",aOpen);const ap=$("#apw");if(ap)ap.onkeydown=ev=>{if(ev.key==="Enter")aOpen()};
+ on("okpb",aOpen);const ap=$("#okpw");if(ap)ap.onkeydown=ev=>{if(ev.key==="Enter")aOpen()};
  on("aref",()=>{amsg="";aLoad()});
  document.querySelectorAll(".ak").forEach(b=>b.onchange=()=>{aoff[b.dataset.a]=b.checked});
  document.querySelectorAll(".aok").forEach(b=>b.onclick=()=>approve(b.dataset.p));
@@ -309,7 +345,7 @@ function bind(){
   if(view==="rec"&&admin&&dirty()&&!bkAsk){bkAsk=true;draw();return}
   if(view==="rec"&&R&&R.s&&dirty()){const o=JSON.parse(R.s);R.y=o[0];R.b=o[1];R.fee=o[2]}
   bkAsk=false;view="home";rmc=0;msg="";pn={k:"",l:[]};draw()});
- on("sv",save);
+ on("sv",save);on("pst",poster);
  on("bpb",()=>{if(pinv($("#bpw").value)==="123"){beltOK=true;bmsg=""}else bmsg="Wrong password";draw()});
  const bp=$("#bpw");if(bp)bp.onkeydown=ev=>{if(ev.key==="Enter")$("#bpb").click()};
  on("rpb",()=>{if(pinv($("#rpw").value)==="456"){remOK=true;rmsg=""}else rmsg="Wrong password";draw()});
