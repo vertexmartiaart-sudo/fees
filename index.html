@@ -91,7 +91,8 @@ const yopts=()=>YRS.map(y=>`<option${y===qy?" selected":""}>${y}</option>`).join
 const SITE=()=>location.origin+location.pathname;
 const tail=()=>lk?"\n\n"+SITE():"";
 const waTo=(ph,text)=>{const d=D10(ph);return d.length===10?"https://wa.me/91"+d+"?text="+encodeURIComponent(text):"#"};
-const receipt=k=>{const t=new Date().toLocaleDateString("en-GB"),key=k.id+"|"+qy,L=pn.k===key?[...pn.l].sort((a,b)=>a-b):[],ML=L.length?L:[new Date().getMonth()],mt=ML.map(i=>MAL[i]).join(", ")+" "+qy,tot=L.length?L.reduce((a,i)=>a+(k.y[qy][i]||0),0):amt;return "*VERTEX MARTIAL ARTS ACADEMY*\n"+k.l+"\n\nഫീസ് റെസീറ്റ്\n\nപേര്: "+k.n+"\nതീയതി: "+t+"\nമാസം: "+mt+"\nഅടച്ച തുക: ₹"+tot+"\n\n"+k.n+" ഇന്ന് ഫീസ് അടച്ചു. നന്ദി 🙏"+tail()};
+const rlink=(k,ML)=>{const P=ML.filter(i=>k.y[qy][i]>0);return P.length?"\n\n🧾 റെസീറ്റ് കാണാൻ:\n"+SITE()+"#r~"+k.id+"~"+qy+"~"+P.join(".")+"~"+new Date().toLocaleDateString("en-GB").replace(/\//g,"."):""};
+const receipt=k=>{const t=new Date().toLocaleDateString("en-GB"),key=k.id+"|"+qy,L=pn.k===key?[...pn.l].sort((a,b)=>a-b):[],ML=L.length?L:[new Date().getMonth()],mt=ML.map(i=>MAL[i]).join(", ")+" "+qy,tot=L.length?L.reduce((a,i)=>a+(k.y[qy][i]||0),0):amt;return "*VERTEX MARTIAL ARTS ACADEMY*\n"+k.l+"\n\nഫീസ് റെസീറ്റ്\n\nപേര്: "+k.n+"\nതീയതി: "+t+"\nമാസം: "+mt+"\nഅടച്ച തുക: ₹"+tot+"\n\n"+k.n+" ഇന്ന് ഫീസ് അടച്ചു. നന്ദി 🙏"+rlink(k,ML)+tail()};
 const waLink=k=>waTo(k.ph,receipt(k));
 const remText=(k,m)=>{const n=new Date(),t=n.toLocaleDateString("en-GB"),mm=MAL[n.getMonth()]+" "+n.getFullYear(),h="*VERTEX MARTIAL ARTS ACADEMY*\n"+k.l+"\n\n";return m===1?h+"ഫീസ് ഓർമ്മപ്പെടുത്തൽ\n\nപേര്: "+k.n+"\nതീയതി: "+t+"\n\n"+k.n+"-ന്റെ "+mm+" മാസത്തെ ഫീസ് അടയ്ക്കാൻ സമയമായി. ദയവായി ഫീസ് അടയ്ക്കുക. നന്ദി 🙏"+tail():h+"ഫീസ് അടച്ചിട്ടില്ല\n\nപേര്: "+k.n+"\nതീയതി: "+t+"\n\n"+k.n+"-ന്റെ "+mm+" മാസത്തെ ഫീസ് ഇതുവരെ അടച്ചിട്ടില്ല. ദയവായി എത്രയും വേഗം ഫീസ് അടയ്ക്കുക. നന്ദി 🙏"+tail()};
 const unpaid=k=>{const n=new Date(),y=String(n.getFullYear());return !(k.y[y]&&k.y[y][n.getMonth()]>0)};
@@ -149,7 +150,7 @@ let regOK=false,gmsg="",gl_=LOC[0],gm_=new Date().getMonth(),gy_=qy,gdraft={},gb
 const ym=()=>gy_+"-"+gm_;
 const days=(k,key)=>gdraft[k.id+"|"+key]||(k.att||{})[key]||[];
 function regCard(){
- const top=`<div class="card" id="reg" style="margin-top:16px"><label style="margin-top:0">Register Book · v9</label>`;
+ const top=`<div class="card" id="reg" style="margin-top:16px"><label style="margin-top:0">Register Book · v11</label>`;
  if(!regOK)return top+`<div class="pwrow"><input id="gpw" class="pin" type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" name="gp-x" placeholder="Password"><button class="btn" id="gpb">Open</button></div><div class="err">${e(gmsg)}</div></div>`;
  const G=kids.filter(k=>k.l===gl_),dis=gbusy?" disabled":"",K=G.find(k=>k.id===gk_),unsaved=Object.keys(gdraft).length>0;
  const mon=(id,v)=>`<label>Month</label><select id="${id}"${dis}>${MFULL.map((m,i)=>`<option value="${i}"${i===v?" selected":""}>${m}</option>`).join("")}</select>`;
@@ -209,6 +210,11 @@ async function poster(){
  const L=pn.k===k.id+"|"+qy?[...pn.l].sort((a,b)=>a-b):[],ML=(L.length?L:[new Date().getMonth()]).filter(i=>k.y[qy][i]>0);
  if(!ML.length){alert("This month is not marked as paid. Mark the month and press Save first.");return}
  const total=ML.reduce((a,i)=>a+k.y[qy][i],0),date=new Date().toLocaleDateString("en-GB");
+ const blob=await posterBlob(k.n,k.l,ML,qy,total,date);
+ if(!blob){alert("Could not make the poster.");return}
+ showPoster(blob,`Receipt-${k.n.replace(/\s+/g,"-")}-${date.replace(/\//g,"-")}.png`);
+}
+async function posterBlob(name,loc,ML,year,total,date){
  const c=document.createElement("canvas");c.width=1080;c.height=1350;const g=c.getContext("2d");
  const F=(w,n)=>`${w} ${n}px Montserrat,'Noto Sans Malayalam',system-ui,sans-serif`;
  const text=(t,x,y,n,col,w=700,max=960,al="center")=>{g.textAlign=al;g.fillStyle=col;g.font=F(w,n);while(n>20&&g.measureText(t).width>max){n-=2;g.font=F(w,n)}g.fillText(t,x,y)};
@@ -216,18 +222,19 @@ async function poster(){
  const src=(getComputedStyle(document.documentElement).getPropertyValue("--logo").match(/url\(["']?(.*?)["']?\)/)||[])[1];
  if(src){try{const im=new Image();im.src=src;await im.decode();g.save();g.beginPath();g.arc(540,165,105,0,7);g.clip();g.drawImage(im,435,60,210,210);g.restore()}catch(x){}}
  text("VERTEX MARTIAL ARTS ACADEMY",540,350,48,"#fff",800);
- text(k.l,540,405,32,"#aab6d6",500);
+ text(loc,540,405,32,"#aab6d6",500);
  g.fillStyle="#fff";g.beginPath();g.roundRect?g.roundRect(70,460,940,740,36):g.rect(70,460,940,740);g.fill();
  text("ഫീസ് റെസീറ്റ്",540,550,52,"#16244d",800);
- text(k.n,540,665,76,"#111",800,860);
+ text(name,540,665,76,"#111",800,860);
  const row=(a,b,y)=>{text(a,130,y,36,"#6b7280",500,300,"left");text(b,950,y,40,"#111",700,520,"right");g.fillStyle="#e5e7eb";g.fillRect(130,y+28,820,2)};
- row("തീയതി",date,770);row("മാസം",ML.map(i=>MAL[i]).join(", ")+" "+qy,865);
+ row("തീയതി",date,770);row("മാസം",ML.map(i=>MAL[i]).join(", ")+" "+year,865);
  text("അടച്ച തുക",540,975,36,"#6b7280",500);text("₹"+total,540,1080,104,"#128a3a",800);
  text("✔ PAID",540,1155,38,"#128a3a",800);
  text("നന്ദി 🙏",540,1285,48,"#fff",700);
- const blob=await new Promise(r=>c.toBlob(r,"image/png"));
- if(!blob){alert("Could not make the poster.");return}
- const file=new File([blob],`Receipt-${k.n.replace(/\s+/g,"-")}-${date.replace(/\//g,"-")}.png`,{type:"image/png"});
+ return new Promise(r=>c.toBlob(r,"image/png"));
+}
+function showPoster(blob,fname){
+ const file=new File([blob],fname,{type:"image/png"});
  const url=URL.createObjectURL(blob),box=document.createElement("div");
  box.style.cssText="position:fixed;inset:0;z-index:99;background:#000e;overflow:auto;padding:16px";
  box.innerHTML=`<div style="max-width:420px;margin:0 auto"><img src="${url}" alt="Receipt" style="width:100%;border-radius:12px"><button type="button" class="btn">Send</button><button type="button" class="btn ghost">Close</button></div>`;
@@ -238,6 +245,21 @@ async function poster(){
   else{const a=document.createElement("a");a.href=url;a.download=file.name;a.click();alert("Poster downloaded. Attach it in WhatsApp.")}
  };
  document.body.appendChild(box);
+}
+async function openReceipt(){
+ const h=decodeURIComponent(location.hash).split("~");
+ if(h[0]!=="#r"||h.length<5)return;
+ const [,id,year,ms,dt]=h,box=document.createElement("div");
+ box.style.cssText="position:fixed;inset:0;z-index:98;background:#05070d;color:#fff;overflow:auto;padding:16px;text-align:center";
+ box.textContent="Loading receipt…";document.body.appendChild(box);
+ const done=html=>{box.innerHTML=`<div style="max-width:420px;margin:0 auto">${html}<button type="button" class="btn ghost">Close</button></div>`;box.querySelector("button").onclick=()=>{box.remove();history.replaceState(null,"",location.pathname)}};
+ try{const d=await getDoc(doc(db,"kids",id));if(!d.exists())return done("<p>Receipt not found.</p>");
+  const x=d.data(),Y=(x.y||{})[year]||[],ML=ms.split(".").map(Number).filter(i=>Y[i]>0);
+  if(!ML.length)return done("<p>Receipt not available. Please contact the academy.</p>");
+  await document.fonts.ready;
+  const blob=await posterBlob(x.n,x.l,ML,year,ML.reduce((a,i)=>a+Y[i],0),dt.replace(/\./g,"/")),url=URL.createObjectURL(blob);
+  done(`<img src="${url}" alt="Receipt" style="width:100%;border-radius:12px"><a class="btn" style="display:block;text-decoration:none" href="${url}" download="Receipt.png">Download</a>`);}
+ catch(x){done("<p>Could not load. Check the internet and open the link again.</p>")}
 }
 const dirty=()=>!!R&&R.s!==""&&JSON.stringify([R.y,R.b,R.fee])!==R.s;
 const home=()=>`<div class="card"><label style="margin-top:0">Child’s name</label><input id="n" autocomplete="off" autocapitalize="none" placeholder="Child’s name" value="${e(qn)}">${admin?"":`<label>Password</label><input id="pw" class="pin" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" name="pw-x" placeholder="Password" value="${e(qp)}">`}<label>Location</label><select id="l">${opts(ql)}</select><button class="btn" id="go">Search</button><div class="err">${e(msg)}</div></div>`+(admin?addForm()+list()+remCard()+repCard()+regCard()+apprCard()+delCard():"")+`<div class="mast"></div><div class="adm">${admin?"":`<button class="lnk" id="tc" style="margin-right:18px">Teach</button>`}<button class="lnk" id="ad">${admin?"Log out":"Admin"}</button></div>`;
@@ -279,9 +301,9 @@ async function tOpen(){
 async function tSave(){
  const note=document.querySelector("#app .card .err"),m={...tchg};
  if(!Object.keys(m).length){note.textContent="Nothing new to save.";return}
- note.textContent="Saving…";
- try{await setDoc(doc(db,"pending",today()+"_"+tl_),{d:today(),l:tl_,m},{merge:true});Object.keys(m).forEach(i=>{if(tchg[i]===m[i])delete tchg[i]});note.textContent="Saved ✓"}
- catch(x){note.textContent="Not saved. Check the internet."}
+ note.textContent="Saving…";document.querySelector("#tsave").disabled=true;
+ try{await setDoc(doc(db,"pending",today()+"_"+tl_),{d:today(),l:tl_,m},{merge:true});if(view!=="teach")return;tchg={};tdone={};tkids=[];tIn=false;tmsg="";view="home";msg="Attendance saved ✓";signOut(auth);draw();scrollTo(0,0)}
+ catch(x){note.textContent="Not saved. Check the internet.";const b=$("#tsave");if(b)b.disabled=false}
 }
 const leaveOK=()=>!Object.keys(tchg).length||confirm("Ticks are not saved. Leave without saving?");
 function apprCard(){
@@ -468,6 +490,7 @@ function delBind(){
  const dq=$("#dq");if(dq)dq.oninput=()=>{dq_=dq.value;document.querySelectorAll(".drow").forEach(r=>r.style.display=dmatch(r.dataset.n)?"flex":"none")};
  document.querySelectorAll(".dk").forEach(b=>b.onclick=()=>delKid(b.dataset.del));
 }
+openReceipt();addEventListener("hashchange",openReceipt);
 onAuthStateChanged(auth,async u=>{
  const ok=!!u&&!!u.email&&u.email.toLowerCase()===ADMIN;
  if(u&&u.email&&u.email.toLowerCase()===TEACHER){if(view!=="teach")await signOut(auth);return}
